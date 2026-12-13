@@ -186,6 +186,11 @@
             <button onclick="openResetModal()" title="Reset Progres" class="p-2.5 rounded-xl bg-white/15 hover:bg-rose-500/80 border border-white/20 text-white transition">
               <i class="fa-solid fa-rotate-left text-sm"></i>
             </button>
+                        <!-- Tombol Login & Sync Firebase -->
+            <button id="btn-auth" onclick="handleAuthClick()" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-md transition">
+              <i class="fa-brands fa-google text-sm"></i>
+              <span id="label-auth">Login &amp; Simpan Cloud</span>
+            </button>
           </div>
         </div>
       </div>
@@ -2154,5 +2159,116 @@
       }
     });
   </script>
+  <!-- Firebase Cloud Sync (Login Google & Simpan Progres Otomatis) -->
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://gstatic.com";
+  import { getFirestore, doc, getDoc, setDoc } from "https://gstatic.com";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD_M49e20svo8tql-pb1CZb2DHRsn4Dz_g",
+    authDomain: "https://firebaseapp.com",
+    projectId: "ohiyatoefl",
+    storageBucket: "ohiyatoefl.firebasestorage.app",
+    messagingSenderId: "269845298592",
+    appId: "1:269845298592:web:2a65680572c346f8fbf8c5",
+    measurementId: "G-L5H36MQF2G"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let isSyncingFromCloud = false;
+
+  async function pushProgressToCloud() {
+    if (!currentUser || isSyncingFromCloud) return;
+    try {
+      const backupData = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        backupData[key] = localStorage.getItem(key);
+      }
+      await setDoc(doc(db, "user_progress", currentUser.uid), {
+        email: currentUser.email,
+        displayName: currentUser.displayName,
+        updatedAt: new Date().toISOString(),
+        storage: backupData
+      }, { merge: true });
+    } catch (err) {
+      console.error("Gagal sync ke Cloud:", err);
+    }
+  }
+
+  const origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    origSetItem.apply(this, arguments);
+    pushProgressToCloud();
+  };
+
+  const origRemoveItem = localStorage.removeItem;
+  localStorage.removeItem = function(key) {
+    origRemoveItem.apply(this, arguments);
+    pushProgressToCloud();
+  };
+
+  window.handleAuthClick = async function() {
+    if (currentUser) {
+      if (confirm(`Keluar dari akun ${currentUser.email}?`)) {
+        await signOut(auth);
+      }
+    } else {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("Gagal login: " + err.message + "\n\nPastikan domain hazewizu.github.io sudah ditambahkan di Firebase Authentication -> Settings -> Authorized domains.");
+      }
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    const labelAuth = document.getElementById("label-auth");
+    const btnAuth = document.getElementById("btn-auth");
+
+    if (user) {
+      const firstName = (user.displayName || user.email).split(" ")[0];
+      if (labelAuth) labelAuth.textContent = `${firstName} (Logout)`;
+      if (btnAuth) {
+        btnAuth.classList.remove("bg-amber-400", "text-slate-900");
+        btnAuth.classList.add("bg-emerald-400", "text-slate-950");
+      }
+
+      const snap = await getDoc(doc(db, "user_progress", user.uid));
+      if (snap.exists() && snap.data().storage) {
+        const cloudStorage = snap.data().storage;
+        let hasChanges = false;
+        isSyncingFromCloud = true;
+        for (const [k, v] of Object.entries(cloudStorage)) {
+          if (localStorage.getItem(k) !== v) {
+            origSetItem.call(localStorage, k, v);
+            hasChanges = true;
+          }
+        }
+        isSyncingFromCloud = false;
+
+        if (hasChanges && !sessionStorage.getItem("cloud_synced_" + user.uid)) {
+          sessionStorage.setItem("cloud_synced_" + user.uid, "1");
+          location.reload();
+        }
+      } else {
+        await pushProgressToCloud();
+      }
+    } else {
+      if (labelAuth) labelAuth.textContent = "Login & Simpan Cloud";
+      if (btnAuth) {
+        btnAuth.classList.remove("bg-emerald-400", "text-slate-950");
+        btnAuth.classList.add("bg-amber-400", "text-slate-900");
+      }
+    }
+  });
+</script>
 </body>
 </html>
