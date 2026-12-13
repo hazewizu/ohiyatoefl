@@ -2159,15 +2159,16 @@
       }
     });
   </script>
-  <!-- Firebase Cloud Sync (Login Google & Simpan Progres Otomatis) -->
+<!-- Firebase Cloud Sync (Login Google & Simpan Progres Otomatis) -->
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://gstatic.com";
-  import { getFirestore, doc, getDoc, setDoc } from "https://gstatic.com";
+  const sdkBase = "https://" + "https://gstatic.com";
+  const { initializeApp } = await import(sdkBase + "firebase-app.js");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(sdkBase + "firebase-auth.js");
+  const { getFirestore, doc, getDoc, setDoc } = await import(sdkBase + "firebase-firestore.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyD_M49e20svo8tql-pb1CZb2DHRsn4Dz_g",
-    authDomain: "https://firebaseapp.com",
+    authDomain: "ohiyatoefl" + ".firebaseapp.com",
     projectId: "ohiyatoefl",
     storageBucket: "ohiyatoefl.firebasestorage.app",
     messagingSenderId: "269845298592",
