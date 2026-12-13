@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RuangTOEFL ITP — Masterclass & Simulasi Interaktif</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Underlined TOEFL Written Expression A/B/C/D */
+    .we-u {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+      text-decoration-color: #0284c7;
+      font-weight: 700;
+      background-color: rgba(2, 132, 199, 0.08);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .we-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #4f46e5;
+      vertical-align: sub;
+      margin-left: 2px;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeInUp 0.24s ease-out forwards;
+    }
+
+    /* Flashcard 3D Flip */
+    .perspective-1000 { perspective: 1000px; }
+    .flashcard-inner {
+      transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 translate-y-3 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 text-xs sm:text-sm font-bold">
+      <i id="toast-icon" class="fa-solid fa-star text-amber-400"></i>
+      <span id="toast-msg">Berhasil!</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Reset Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Reset Semua Progres Belajar?</h3>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Seluruh <strong>XP Points</strong>, <strong>Rank</strong>, <strong>Materi Selesai</strong>, <strong>Checklist 30 Hari</strong>, <strong>Jawaban Latsol</strong>, dan <strong>Error Log</strong> akan dikembalikan ke nol.
+      </p>
+      <div class="flex justify-end gap-2.5 mt-6">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold hover:bg-slate-50 transition">
+          Batal
+        </button>
+        <button onclick="confirmReset()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition">
+          Ya, Reset Semua
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. HEADER GAMIFIKASI & PROGRESS ==================== -->
+  <header class="bg-gradient-to-r from-[#0284c7] via-blue-600 to-[#4f46e5] text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+            <i class="fa-solid fa-graduation-cap text-2xl text-amber-300"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">RuangTOEFL ITP</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#f59e0b] text-slate-900 uppercase tracking-wider">
+                Masterclass &amp; Simulasi
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-sky-100 mt-0.5">Materi Skill 1–60 • 16 Pola Jebakan ETS • 35 Latsol + Audio • Jadwal 30 Hari</p>
+          </div>
+        </div>
+
+        <!-- Gamification Stats & Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="bg-slate-900/25 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-bolt"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-sky-100 font-bold">Total XP</div>
+              <div id="ui-xp" class="font-mono text-sm font-extrabold text-amber-300">0 XP</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/25 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-crown"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-sky-100 font-bold">Rank Belajar</div>
+              <div id="ui-rank" class="text-xs sm:text-sm font-extrabold text-emerald-300">Pemburu 450</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/25 backdrop-blur-md border border-white/20 px-3.5 py-2 rounded-2xl flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-sky-400/25 text-sky-200 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-check-double"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-sky-100 font-bold">Latsol Benar</div>
+              <div id="ui-quiz-count" class="font-mono text-xs sm:text-sm font-extrabold text-white">0/35</div>
+            </div>
+          </div>
+
+          <!-- Sound ON/OFF & Reset Buttons -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="toggleMute()" id="btn-mute" title="Suara Efek Interaktif ON/OFF" class="px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i id="icon-mute" class="fa-solid fa-volume-high text-sm"></i>
+              <span id="label-mute" class="hidden sm:inline">Sound ON</span>
+            </button>
+            <button onclick="openResetModal()" title="Reset Progres" class="p-2.5 rounded-xl bg-white/15 hover:bg-rose-500/80 border border-white/20 text-white transition">
+              <i class="fa-solid fa-rotate-left text-sm"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall Progress Bar (Materi + Jadwal 30 Hari) -->
+      <div class="mt-4 pt-3.5 border-t border-white/15">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span class="text-sky-100"><i class="fa-solid fa-chart-line mr-1.5 text-amber-300"></i>Progres Keseluruhan (Materi Longman + Jadwal 30 Hari)</span>
+          <span id="ui-prog-label" class="font-mono text-amber-300">0% (0/38 Tugas)</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900/35 rounded-full overflow-hidden p-0.5">
+          <div id="ui-prog-bar" class="h-full bg-gradient-to-r from-amber-300 via-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. NAVIGASI 7 TAB UTAMA ==================== -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5">
+        <button onclick="switchTab('materi')" id="tab-materi" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap bg-[#0284c7] text-white shadow-sm">
+          <i class="fa-solid fa-book-open"></i>
+          <span>1. Materi &amp; Rumus (1–60)</span>
+        </button>
+
+        <button onclick="switchTab('tips')" id="tab-tips" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-bolt text-amber-500"></i>
+          <span>2. Tips &amp; Pola Soal (16)</span>
+        </button>
+
+        <button onclick="switchTab('latsol')" id="tab-latsol" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-headphones text-indigo-600"></i>
+          <span>3. Latsol + Audio (35)</span>
+        </button>
+
+        <button onclick="switchTab('gudang')" id="tab-gudang" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-globe text-emerald-600"></i>
+          <span>4. Gudang Web, PDF &amp; YouTube</span>
+        </button>
+
+        <button onclick="switchTab('jadwal')" id="tab-jadwal" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-calendar-check text-sky-600"></i>
+          <span>5. Jadwal 30 Hari</span>
+        </button>
+
+        <button onclick="switchTab('errorlog')" id="tab-errorlog" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-book-medical text-rose-600"></i>
+          <span>6. Error Log</span>
+          <span id="badge-error" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">0</span>
+        </button>
+
+        <button onclick="switchTab('kalkulator')" id="tab-kalkulator" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-calculator text-indigo-600"></i>
+          <span>7. Kalkulator Skor</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: MATERI & RUMUS LONGMAN (1-60) + 20 FLASHCARD AWL ==================== -->
+    <section id="view-materi" class="tab-view animate-in space-y-8">
+      <!-- Intro Header -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 mb-2">
+            <i class="fa-solid fa-layer-group"></i> Langkah 1 • Kuasai Kerangka &amp; Rumus Inti
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">8 Modul Materi &amp; Rumus Longman (Skill 1–60)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Pelajari tiap modul dari dasar hingga lanjutan, lalu klik <strong>Tandai Paham (+25 XP)</strong> sebelum melanjutkan ke Tab Tips &amp; Pola Soal.</p>
+        </div>
+        <button onclick="switchTab('tips')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition self-start sm:self-auto shrink-0">
+          Lanjut ke Tab 2: Tips &amp; Pola Soal <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+
+      <!-- 8 Structured Curriculum Cards -->
+      <div id="materi-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Flashcard 20 Kata Akademik Wajib (AWL) -->
+      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-sky-950 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-indigo-800/60">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="lg:w-5/12 space-y-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-900">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Bonus Kosakata Wajib 550+
+            </span>
+            <h3 class="text-xl sm:text-2xl font-extrabold">Flashcard 20 Kata Akademik Wajib (AWL)</h3>
+            <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
+              Klik kartu di samping untuk membalik antara <strong>Kata Inggris + Sinonim TOEFL</strong> dan <strong>Arti Bahasa Indonesia + Contoh Kalimat</strong>.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+              <button onclick="prevFlashcard()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Sebelumnya
+              </button>
+              <span id="fc-counter" class="font-mono text-xs font-extrabold text-amber-300 px-2">1 / 20</span>
+              <button onclick="nextFlashcard()" class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-sky-500 text-white text-xs font-extrabold transition">
+                Berikutnya <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+              <button onclick="speakCurrentWord()" title="Dengarkan Pelafalan" class="px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/30 text-xs font-bold transition">
+                <i class="fa-solid fa-volume-high mr-1"></i> Lafal
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Flip Card -->
+          <div class="lg:w-7/12">
+            <div onclick="flipFlashcard()" class="cursor-pointer select-none relative h-52 sm:h-48 w-full perspective-1000">
+              <div id="flashcard-inner" class="flashcard-inner w-full h-full relative">
+                <!-- Front Face -->
+                <div class="flashcard-face absolute inset-0 bg-white text-slate-900 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-xl border-2 border-sky-300">
+                  <div class="flex items-center justify-between">
+                    <span id="fc-pos" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800">Adjective</span>
+                    <span class="text-[11px] font-bold text-slate-400"><i class="fa-solid fa-rotate mr-1"></i>Klik kartu untuk membalik</span>
+                  </div>
+                  <div class="text-center my-auto">
+                    <div id="fc-word" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 tracking-tight">Abundant</div>
+                    <div id="fc-synonyms" class="text-xs sm:text-sm font-bold text-emerald-700 mt-1.5">Sinonim: Plentiful, Ample, Copious</div>
+                  </div>
+                  <div class="text-center text-[11px] font-bold text-slate-500">Academic Word List (AWL) • Sering muncul di Reading &amp; Listening</div>
+                </div>
+
+                <!-- Back Face -->
+                <div class="flashcard-face flashcard-back absolute inset-0 bg-gradient-to-r from-sky-50 to-indigo-50 text-slate-900 rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-xl border-2 border-amber-400">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-indigo-800">Arti Bahasa Indonesia &amp; Konteks TOEFL:</span>
+                    <span class="text-[11px] font-bold text-slate-500"><i class="fa-solid fa-rotate mr-1"></i>Klik untuk kembali</span>
+                  </div>
+                  <div>
+                    <div id="fc-meaning" class="text-base sm:text-lg font-extrabold text-slate-900">Melimpah, berlimpah-ruah, tersedia dalam jumlah besar</div>
+                  </div>
+                  <div id="fc-example" class="text-xs sm:text-sm text-slate-700 italic bg-white p-3 rounded-xl border border-slate-200">
+                    "The tropical basin has abundant rainfall throughout the year."
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TIPS & POLA SOAL SERING KELUAR (16 KARTU) ==================== -->
+    <section id="view-tips" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 mb-2">
+              <i class="fa-solid fa-bolt"></i> Langkah 2 • Bedah Pola Soal &amp; Jebakan Resmi ETS
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Cheat Sheet: 16 Pola Soal yang Paling Sering Keluar</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Pelajari 16 pola jebakan favorit pembuat soal TOEFL ITP ini sebelum masuk ke sesi latihan soal.</p>
+          </div>
+          <button onclick="switchTab('latsol')" class="px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm transition self-start lg:self-auto shrink-0">
+            Lanjut ke Tab 3: Latsol 35 Soal <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-slate-100">
+          <button onclick="filterTips('ALL')" id="tf-ALL" class="tf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white shadow-sm transition">Semua (16)</button>
+          <button onclick="filterTips('LISTENING')" id="tf-LISTENING" class="tf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Listening Part A–C (5)</button>
+          <button onclick="filterTips('STRUCTURE')" id="tf-STRUCTURE" class="tf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Structure No. 1–15 (5)</button>
+          <button onclick="filterTips('WRITTEN')" id="tf-WRITTEN" class="tf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Written Expression No. 16–40 (4)</button>
+          <button onclick="filterTips('READING')" id="tf-READING" class="tf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Reading &amp; Manajemen Waktu (2)</button>
+        </div>
+      </div>
+
+      <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BANK LATIHAN SOAL + AUDIO (35 SOAL + TIMER) ==================== -->
+    <section id="view-latsol" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-2">
+              <i class="fa-solid fa-pen-ruler"></i> Langkah 3 • Uji Pemahaman &amp; Kecepatan
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Bank Latihan Soal + Audio (35 Soal Lengkap)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Jawaban benar bernilai <strong>+15 XP</strong>. Jawaban salah otomatis dicatat ke <strong>Tab 6 (Error Log)</strong>.</p>
+          </div>
+
+          <!-- Timer Simulasi Structure 25 Menit -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+              <i class="fa-solid fa-stopwatch text-indigo-600"></i>
+              <span class="text-xs font-bold text-slate-600 hidden sm:inline">Timer Structure:</span>
+              <span id="timer-display" class="font-mono text-sm font-extrabold text-slate-900">25:00</span>
+              <button onclick="toggleTimer()" id="btn-timer" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                Start
+              </button>
+              <button onclick="resetTimer()" title="Reset 25:00" class="p-1.5 rounded-lg bg-white hover:bg-slate-200 text-slate-600 text-xs transition">
+                <i class="fa-solid fa-rotate-right"></i>
+              </button>
+            </div>
+
+            <button onclick="resetQuizAnswers()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+              Reset Jawaban
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-4 mt-4 border-t border-slate-100">
+          <button onclick="filterQuiz('ALL')" id="qf-ALL" class="qf-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white whitespace-nowrap shadow-sm transition">
+            Semua (35 Soal)
+          </button>
+          <button onclick="filterQuiz('LISTENING')" id="qf-LISTENING" class="qf-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            <i class="fa-solid fa-headphones mr-1"></i> Listening Audio (8 Soal)
+          </button>
+          <button onclick="filterQuiz('STRUCTURE')" id="qf-STRUCTURE" class="qf-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            <i class="fa-solid fa-puzzle-piece mr-1"></i> Structure No. 1–15 (11 Soal)
+          </button>
+          <button onclick="filterQuiz('WRITTEN')" id="qf-WRITTEN" class="qf-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            <i class="fa-solid fa-pen-to-square mr-1"></i> Written Expression No. 16–40 (10 Soal)
+          </button>
+          <button onclick="filterQuiz('READING')" id="qf-READING" class="qf-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            <i class="fa-solid fa-book-open mr-1"></i> Reading Comprehension (6 Soal)
+          </button>
+        </div>
+      </div>
+
+      <div id="quiz-container" class="space-y-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GUDANG WEB LATSOL, BUKU PDF & TUTOR YOUTUBE ==================== -->
+    <section id="view-gudang" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 mb-2">
+          <i class="fa-solid fa-globe"></i> Langkah 4 • Perbanyak Jam Terbang Tanpa Batas
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Gudang Web Latsol Gratis, Buku PDF &amp; Tutor YouTube</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">Kumpulan 12 sumber belajar terbaik untuk mengerjakan ratusan paket latihan soal tambahan, mengunduh panduan resmi ETS, dan menonton pembahasan per skill.</p>
+
+        <!-- Filter -->
+        <div class="flex flex-wrap gap-2 pt-4 mt-4 border-t border-slate-100">
+          <button onclick="filterGudang('ALL')" id="gf-ALL" class="gf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white shadow-sm transition">Semua Sumber (12)</button>
+          <button onclick="filterGudang('WEB')" id="gf-WEB" class="gf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Web Bank Latsol Gratis (6)</button>
+          <button onclick="filterGudang('PDF')" id="gf-PDF" class="gf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Buku PDF &amp; Soal Resmi ETS (3)</button>
+          <button onclick="filterGudang('YT')" id="gf-YT" class="gf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Tutor &amp; Simulasi YouTube (3)</button>
+        </div>
+      </div>
+
+      <div id="gudang-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: JADWAL BELAJAR 30 HARI ==================== -->
+    <section id="view-jadwal" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 mb-2">
+            <i class="fa-solid fa-calendar-days"></i> Langkah 5 • Disiplin Harian Terarah
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Jadwal Belajar 30 Hari (Checklist Harian)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Centang setiap tugas harian yang sudah kamu selesaikan untuk memperoleh <strong>+15 XP</strong> per hari.</p>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 px-4 py-2.5 rounded-2xl text-center shrink-0">
+          <div class="text-[11px] font-bold text-sky-700 uppercase">Hari Selesai</div>
+          <div id="jadwal-counter" class="font-mono text-xl font-extrabold text-sky-800">0 / 30</div>
+        </div>
+      </div>
+
+      <div id="jadwal-container" class="space-y-6">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ERROR LOG OTOMATIS ==================== -->
+    <section id="view-errorlog" class="tab-view hidden animate-in space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 mb-2">
+            <i class="fa-solid fa-microscope"></i> Langkah 6 • Evaluasi Kesalahan
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Error Log Otomatis (Buku Catatan Salah)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Semua soal yang salah dijawab di Tab Latsol otomatis masuk ke sini. Klik <strong>Latih Ulang</strong> atau <strong>Tandai Paham</strong> setelah menguasainya.</p>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 px-4 py-2.5 rounded-2xl text-center shrink-0">
+          <div class="text-[11px] font-bold text-rose-600 uppercase">Perlu Direview</div>
+          <div id="err-total-box" class="font-mono text-xl font-extrabold text-rose-700">0 Soal</div>
+        </div>
+      </div>
+
+      <div id="errorlog-container" class="space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: KALKULATOR KONVERSI SKOR TOEFL ITP (310 - 677) ==================== -->
+    <section id="view-kalkulator" class="tab-view hidden animate-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Sliders -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-2">
+              <i class="fa-solid fa-sliders"></i> Langkah 7 • Simulasi Skor Resmi ETS
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900">Kalkulator Konversi Skor TOEFL ITP (310 – 677)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Geser slider jumlah jawaban benar tiap sesi untuk menghitung skor akhir dan status kelulusan target.</p>
+          </div>
+
+          <!-- Listening -->
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label class="text-xs sm:text-sm font-extrabold text-slate-800">
+                <i class="fa-solid fa-headphones text-sky-600 mr-1.5"></i>Section 1: Listening Comprehension (0–50)
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="raw-s1" class="font-mono text-xs font-extrabold bg-white px-2.5 py-1 rounded-lg border border-sky-200 text-sky-700">36 Benar</span>
+                <span id="conv-s1" class="font-mono text-xs font-extrabold bg-[#0284c7] text-white px-2.5 py-1 rounded-lg">Skor: 54</span>
+              </div>
+            </div>
+            <input type="range" id="in-s1" min="0" max="50" value="36" oninput="updateCalculator()" class="w-full accent-[#0284c7] cursor-pointer h-2 bg-sky-200 rounded-lg" />
+          </div>
+
+          <!-- Structure -->
+          <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label class="text-xs sm:text-sm font-extrabold text-slate-800">
+                <i class="fa-solid fa-pen-nib text-indigo-600 mr-1.5"></i>Section 2: Structure &amp; Written Expression (0–40)
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="raw-s2" class="font-mono text-xs font-extrabold bg-white px-2.5 py-1 rounded-lg border border-indigo-200 text-indigo-700">30 Benar</span>
+                <span id="conv-s2" class="font-mono text-xs font-extrabold bg-[#4f46e5] text-white px-2.5 py-1 rounded-lg">Skor: 54</span>
+              </div>
+            </div>
+            <input type="range" id="in-s2" min="0" max="40" value="30" oninput="updateCalculator()" class="w-full accent-[#4f46e5] cursor-pointer h-2 bg-indigo-200 rounded-lg" />
+          </div>
+
+          <!-- Reading -->
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label class="text-xs sm:text-sm font-extrabold text-slate-800">
+                <i class="fa-solid fa-book-open text-amber-600 mr-1.5"></i>Section 3: Reading Comprehension (0–50)
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="raw-s3" class="font-mono text-xs font-extrabold bg-white px-2.5 py-1 rounded-lg border border-amber-200 text-amber-700">36 Benar</span>
+                <span id="conv-s3" class="font-mono text-xs font-extrabold bg-[#f59e0b] text-white px-2.5 py-1 rounded-lg">Skor: 52</span>
+              </div>
+            </div>
+            <input type="range" id="in-s3" min="0" max="50" value="36" oninput="updateCalculator()" class="w-full accent-[#f59e0b] cursor-pointer h-2 bg-amber-200 rounded-lg" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 font-mono text-xs text-slate-600">
+            <strong>Rumus Resmi ETS:</strong> Total Skor = ((Skor S1 + Skor S2 + Skor S3) × 10) ÷ 3
+          </div>
+        </div>
+
+        <!-- Score Output & Targets -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-xl border border-slate-800 text-center">
+            <div class="text-xs font-extrabold uppercase tracking-widest text-sky-300">Estimasi Skor Akhir TOEFL ITP</div>
+            <div id="calc-total" class="font-mono text-6xl font-extrabold text-amber-400 my-3 tracking-tight">533</div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold">
+              <span>Level CEFR:</span>
+              <span id="calc-cefr" class="text-emerald-300 font-extrabold">B1 – Intermediate</span>
+            </div>
+            <p id="calc-tip" class="text-xs text-slate-300 mt-4 leading-relaxed"></p>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-2.5">
+            <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2 mb-1">
+              <i class="fa-solid fa-award text-indigo-600"></i> Indikator Kelulusan Target Instansi
+            </h3>
+            <div id="calc-benchmarks" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="font-bold text-slate-700">RuangTOEFL ITP — Masterclass &amp; Simulasi Interaktif</div>
+      <div>Seluruh XP, Checklist 30 Hari, dan Error Log tersimpan otomatis di perangkatmu.</div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. SAFE LOCALSTORAGE WRAPPER (TRY-CATCH MEMORY FALLBACK)
+    // =========================================================================
+    const STORAGE_KEY = 'ruangtoefl_itp_complete_v4';
+    const memFallback = {};
+
+    const store = {
+      get(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return memFallback[key] !== undefined ? memFallback[key] : fallback;
+        }
+      },
+      set(key, val) {
+        memFallback[key] = val;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      },
+      clear(key) {
+        delete memFallback[key];
+        try {
+          window.localStorage.removeItem(key);
+        } catch (e) {}
+      }
+    };
+
+    const defaultState = {
+      xp: 0,
+      doneMateri: [],   // module IDs
+      doneDays: [],     // day IDs (day-1 .. day-30)
+      answers: {},      // { qId: optionIndex }
+      errorIds: [],     // qIds answered wrong
+      muted: false
+    };
+
+    let state = store.get(STORAGE_KEY, { ...defaultState });
+
+    function saveState() {
+      store.set(STORAGE_KEY, state);
+      updateHeader();
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO API SOUND EFFECTS & CONFETTI
+    // =========================================================================
+    let audioCtx = null;
+
+    function playSound(type) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(145, now + 0.24);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'xp') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(659.25, now);
+          osc.frequency.setValueAtTime(880, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      saveState();
+      showToast(state.muted ? 'Sound Effect dimatikan' : 'Sound Effect diaktifkan', 'fa-volume-high');
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#0284c7', '#4f46e5', '#f59e0b', '#10b981', '#f43f5e'];
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        r: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3 + 2.5,
+        vx: Math.random() * 2 - 1
+      }));
+
+      let ticks = 0;
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+        });
+        ticks++;
+        if (ticks < 100) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      frame();
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = 'fa-star') {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').className = `fa-solid ${icon} text-amber-400`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.remove('translate-y-3', 'opacity-0'), 10);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-3', 'opacity-0');
+        setTimeout(() => el.classList.add('hidden'), 280);
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 3. TAB 1 DATA: 8 MODUL MATERI & RUMUS LONGMAN + 20 FLASHCARD AWL
+    // =========================================================================
+    const materiModules = [
+      {
+        id: 'mod-1',
+        badge: 'Modul 1 • Structure Skill 1–5',
+        badgeColor: 'bg-sky-100 text-sky-800',
+        title: 'Subject, Main Verb & Jebakan Preposisi / Appositive',
+        desc: 'Setiap kalimat TOEFL wajib memiliki minimal 1 Subject dan 1 Main Verb. Kata benda setelah preposisi (in, on, at, of, with, by) dan keterangan di antara dua koma (Appositive) BUKAN Subject.',
+        formula: 'Coret semua [Prepositional Phrase] & ,Appositive, → Cocokkan Subjek Inti (Tunggal/Jamak) dengan Main Verb!',
+        example: '<strong>The discovery</strong> <span class="text-slate-400 line-through">[of ancient manuscripts]</span> <strong>has</strong> (bukan <em>have</em>) excited historians.'
+      },
+      {
+        id: 'mod-2',
+        badge: 'Modul 2 • Structure Skill 6–12',
+        badgeColor: 'bg-indigo-100 text-indigo-800',
+        title: 'Clauses & Rumus Mutlak Connector vs Main Verb',
+        desc: 'Menggabungkan dua klausa menggunakan Coordinate (and, but, so), Adverb (because, although), Adjective (who, which, that), dan Noun Clause.',
+        formula: 'RUMUS MUTLAK: Jumlah Main Verb = Jumlah Connector + 1',
+        example: '<strong>Although</strong> (1 Connector) the experiment <strong>failed</strong> (Verb 1), the data <strong>proved</strong> (Verb 2) useful.'
+      },
+      {
+        id: 'mod-3',
+        badge: 'Modul 3 • Structure Skill 13–14',
+        badgeColor: 'bg-indigo-100 text-indigo-800',
+        title: 'Reduced Clauses: Participles V-ing (Aktif) vs V3 (Pasif)',
+        desc: 'Penyingkatan Adjective/Adverb Clause dengan membuang connector dan to be. Sangat sering muncul sebagai pengecoh kata kerja utama.',
+        formula: 'Jika Connector & To Be dihapus: Makna AKTIF pakai V-ing | Makna PASIF pakai V3!',
+        example: 'Aktif: The scientist <strong>conducting</strong> the study... | Pasif: The samples <strong>collected</strong> yesterday are in the lab.'
+      },
+      {
+        id: 'mod-4',
+        badge: 'Modul 4 • Structure Skill 15–19',
+        badgeColor: 'bg-indigo-100 text-indigo-800',
+        title: 'Negative Inversion & Conditional Tanpa "If" (Had, Were, Should)',
+        desc: 'Susunan kalimat dibalik menjadi [Auxiliary + Subject + Verb] jika diawali ekspresi negatif atau kalimat pengandaian tanpa "if".',
+        formula: 'Never / Rarely / Hardly / Not only / Had / Were / Should → Auxiliary + Subject + Verb!',
+        example: '<strong>Not only does solar energy reduce</strong> emissions, but it also saves money. | <strong>Had I known</strong> earlier...'
+      },
+      {
+        id: 'mod-5',
+        badge: 'Modul 5 • Structure Skill 20–29',
+        badgeColor: 'bg-indigo-100 text-indigo-800',
+        title: 'Parallel Structure & Paired Conjunctions',
+        desc: 'Elemen yang dihubungkan oleh kata sambung setara wajib memiliki kelas kata yang sama (Noun dengan Noun, V-ing dengan V-ing, Adjective dengan Adjective).',
+        formula: 'Pasangan Wajib: both...and | either...or | neither...nor | not only...but also | the same...as',
+        example: 'The paper should be <strong>accurate</strong> (Adj), <strong>concise</strong> (Adj), and <strong>well-organized</strong> (Adj).'
+      },
+      {
+        id: 'mod-6',
+        badge: 'Modul 6 • Written Expression Skill 30–60',
+        badgeColor: 'bg-purple-100 text-purple-800',
+        title: 'Written Expression: Word Form (-ly vs Adj), Countable/Uncountable & Passive',
+        desc: 'Mencari 1 kata/frasa yang salah dari 4 pilihan bergaris bawah (A, B, C, D). Fokus pada akhiran kata, jumlah benda, dan kalimat pasif.',
+        formula: 'Adverb (-ly) menerangkan Verb/Adj; Adj menerangkan Noun | Many + Jamak; Much + Uncountable | Benda mati + by → to be + V3',
+        example: 'Salah: a <u>crucially</u> role → Benar: a <strong>crucial</strong> role. | Salah: <u>much</u> species → Benar: <strong>many</strong> species.'
+      },
+      {
+        id: 'mod-7',
+        badge: 'Modul 7 • Listening Part A–C (Skill 1–27)',
+        badgeColor: 'bg-cyan-100 text-cyan-800',
+        title: 'Listening Comprehension: Second Line Rule, Similar Sounds & Idioms',
+        desc: 'Pada percakapan pendek (Part A), 85% jawaban ada pada ucapan pembicara kedua dalam bentuk sinonim/parafrasa. Part B & C berurutan secara kronologis.',
+        formula: 'Fokus Pembicara Kedua (Second Line) → Pilih Sinonim → Hindari Opsi Bunyi Mirip (Similar Sounds)!',
+        example: 'Audio: "They were completely sold out." → Jawaban: "He was unable to purchase any tickets."'
+      },
+      {
+        id: 'mod-8',
+        badge: 'Modul 8 • Reading Comprehension (Skill 1–13)',
+        badgeColor: 'bg-amber-100 text-amber-800',
+        title: 'Reading Comprehension: Skimming, Scanning & Eliminasi Kata Mutlak',
+        desc: 'Jangan baca seluruh teks di awal. Baca kalimat pertama tiap paragraf dalam 30 detik untuk memetakan ide pokok, lalu scan kata kunci soal.',
+        formula: 'Baca Kalimat Pertama Tiap Paragraf → Scan Kata Kunci → Coret Opsi Mutlak (always, never, all, none, only)!',
+        example: 'Untuk soal Vocabulary in Context, tutup kata yang ditanyakan lalu baca 1 kalimat penuh untuk menebak sinonimnya.'
+      }
+    ];
+
+    const awlFlashcards = [
+      { word: 'Abundant', pos: 'Adjective', synonyms: 'Plentiful, Ample, Copious', meaning: 'Melimpah, berlimpah-ruah', example: '"The tropical basin has abundant rainfall throughout the year."' },
+      { word: 'Adverse', pos: 'Adjective', synonyms: 'Unfavorable, Harmful, Hostile', meaning: 'Merugikan, buruk, berlawanan', example: '"Adverse weather conditions delayed the archaeological excavation."' },
+      { word: 'Constitute', pos: 'Verb', synonyms: 'Comprise, Make up, Form', meaning: 'Membentuk, merupakan, menyusun', example: '"Nitrogen and oxygen constitute 99 percent of Earth’s atmosphere."' },
+      { word: 'Diminish', pos: 'Verb', synonyms: 'Decrease, Reduce, Decline', meaning: 'Berkurang, menyusut, melemah', example: '"The glacier’s mass has diminished rapidly over the past century."' },
+      { word: 'Substantial', pos: 'Adjective', synonyms: 'Significant, Considerable, Major', meaning: 'Besar, signifikan, nyata', example: '"Researchers found substantial evidence of ancient trade routes."' },
+      { word: 'Plausible', pos: 'Adjective', synonyms: 'Credible, Believable, Reasonable', meaning: 'Masuk akal, dapat dipercaya', example: '"Astronomers proposed a plausible explanation for the lunar craters."' },
+      { word: 'Inhibit', pos: 'Verb', synonyms: 'Hinder, Restrict, Impede', meaning: 'Menghambat, mencegah, menahan', example: '"Low temperatures inhibit the growth of certain bacterial strains."' },
+      { word: 'Emerge', pos: 'Verb', synonyms: 'Appear, Arise, Surface', meaning: 'Muncul, timbul, berkembang', example: '"New architectural styles emerged during the early Renaissance."' },
+      { word: 'Prevalent', pos: 'Adjective', synonyms: 'Widespread, Common, Dominant', meaning: 'Umum terjadi, tersebar luas', example: '"Malaria was once prevalent in many coastal marshlands."' },
+      { word: 'Fluctuate', pos: 'Verb', synonyms: 'Vary, Shift, Oscillate', meaning: 'Berfluktuasi, naik-turun tidak tetap', example: '"Desert temperatures fluctuate dramatically between day and night."' },
+      { word: 'Deter', pos: 'Verb', synonyms: 'Discourage, Prevent, Hinder', meaning: 'Menghalau, mencegah, membuat enggan', example: '"Deep-sea squid eject luminous fluid to deter predators."' },
+      { word: 'Subsequent', pos: 'Adjective', synonyms: 'Following, Succeeding, Later', meaning: 'Berikutnya, yang terjadi kemudian', example: '"Subsequent experiments confirmed the initial laboratory findings."' },
+      { word: 'Inevitable', pos: 'Adjective', synonyms: 'Unavoidable, Certain, Inescapable', meaning: 'Tidak terhindarkan, pasti terjadi', example: '"Some degree of coastal erosion is inevitable during severe storms."' },
+      { word: 'Conceal', pos: 'Verb', synonyms: 'Hide, Mask, Obscure', meaning: 'Menyembunyikan, menutupi', example: '"Camouflage helps nocturnal animals conceal themselves from predators."' },
+      { word: 'Proliferate', pos: 'Verb', synonyms: 'Multiply, Rapidly increase, Spread', meaning: 'Berkembang biak dengan cepat, menjamur', example: '"Algae proliferate rapidly when nutrient levels in lakes rise."' },
+      { word: 'Mitigate', pos: 'Verb', synonyms: 'Alleviate, Reduce, Lessen', meaning: 'Mengurangi dampak buruk, meringankan', example: '"Wetlands help mitigate the impact of coastal flooding."' },
+      { word: 'Sporadic', pos: 'Adjective', synonyms: 'Occasional, Irregular, Scattered', meaning: 'Terjadi sesekali, tidak teratur', example: '"Archaeologists found only sporadic evidence of early settlements."' },
+      { word: 'Intrinsic', pos: 'Adjective', synonyms: 'Inherent, Essential, Fundamental', meaning: 'Hakiki, melekat dari dalam, mendasar', example: '"Curiosity is an intrinsic trait of scientific inquiry."' },
+      { word: 'Feasible', pos: 'Adjective', synonyms: 'Viable, Practical, Achievable', meaning: 'Layak dilakukan, memungkinkan', example: '"Solar desalination has become an economically feasible technology."' },
+      { word: 'Scrutinize', pos: 'Verb', synonyms: 'Examine closely, Inspect, Analyze', meaning: 'Memeriksa dengan sangat teliti', example: '"Peer reviewers scrutinize every statistical claim before publication."' }
+    ];
+
+    let fcIndex = 0;
+    let fcFlipped = false;
+
+    function renderFlashcard() {
+      const c = awlFlashcards[fcIndex];
+      document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${awlFlashcards.length}`;
+      document.getElementById('fc-pos').textContent = c.pos;
+      document.getElementById('fc-word').textContent = c.word;
+      document.getElementById('fc-synonyms').textContent = `Sinonim: ${c.synonyms}`;
+      document.getElementById('fc-meaning').textContent = c.meaning;
+      document.getElementById('fc-example').textContent = c.example;
+
+      const inner = document.getElementById('flashcard-inner');
+      if (fcFlipped) inner.classList.add('flashcard-flipped');
+      else inner.classList.remove('flashcard-flipped');
+    }
+
+    function flipFlashcard() {
+      fcFlipped = !fcFlipped;
+      renderFlashcard();
+    }
+
+    function nextFlashcard() {
+      fcIndex = (fcIndex + 1) % awlFlashcards.length;
+      fcFlipped = false;
+      renderFlashcard();
+    }
+
+    function prevFlashcard() {
+      fcIndex = (fcIndex - 1 + awlFlashcards.length) % awlFlashcards.length;
+      fcFlipped = false;
+      renderFlashcard();
+    }
+
+    function speakCurrentWord() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(awlFlashcards[fcIndex].word);
+      u.lang = 'en-US';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleMateriDone(modId) {
+      const idx = state.doneMateri.indexOf(modId);
+      if (idx === -1) {
+        state.doneMateri.push(modId);
+        state.xp += 25;
+        playSound('xp');
+        showToast('Materi dikuasai! +25 XP', 'fa-bolt');
+        if (state.doneMateri.length === materiModules.length) launchConfetti();
+      } else {
+        state.doneMateri.splice(idx, 1);
+        state.xp = Math.max(0, state.xp - 25);
+        showToast('Status materi dibatalkan (-25 XP)', 'fa-rotate-left');
+      }
+      saveState();
+      renderMateri();
+    }
+
+    function renderMateri() {
+      document.getElementById('materi-grid').innerHTML = materiModules.map(m => {
+        const isDone = state.doneMateri.includes(m.id);
+        return `
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border ${isDone ? 'border-emerald-300 bg-emerald-50/15' : 'border-slate-200'} shadow-sm flex flex-col justify-between gap-4 transition-all">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${m.badgeColor}">${m.badge}</span>
+                ${isDone ? '<span class="text-xs font-extrabold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Tuntas</span>' : ''}
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${m.title}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${m.desc}</p>
+
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-950">
+                <span class="text-[10px] uppercase tracking-wider text-amber-700 block mb-0.5"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>Rumus Kilat:</span>
+                ${m.formula}
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+                <strong>Contoh:</strong> ${m.example}
+              </div>
+            </div>
+
+            <button onclick="toggleMateriDone('${m.id}')" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${isDone ? 'bg-emerald-600 text-white shadow-sm' : 'bg-[#0284c7] hover:bg-sky-700 text-white shadow-sm'}">
+              <i class="fa-solid ${isDone ? 'fa-check' : 'fa-plus'}"></i>
+              <span>${isDone ? 'Sudah Paham (+25 XP)' : 'Tandai Paham (+25 XP)'}</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. TAB 2 DATA: 16 TIPS & POLA SOAL SERING KELUAR (CHEAT SHEET)
+    // =========================================================================
+    const tipsCards = [
+      {
+        cat: 'LISTENING',
+        catLabel: 'Listening Part A–C',
+        title: '1. Second Line Rule (Aturan Pembicara Kedua)',
+        body: 'Dalam percakapan pendek (No. 1–30), pembicara pertama hanya memberi konteks. <strong>85% jawaban benar merupakan parafrasa/sinonim dari ucapan pembicara kedua</strong>.',
+        trap: 'Jebakan: Jangan pilih opsi yang mengulang kata persis sama seperti ucapan pembicara pertama.'
+      },
+      {
+        cat: 'LISTENING',
+        catLabel: 'Listening Part A–C',
+        title: '2. Jebakan Similar Sounds (Bunyi Mirip)',
+        body: 'Pembuat soal ETS sering memasukkan kata yang bunyinya mirip dengan kata di audio untuk mengecoh peserta yang ragu.',
+        trap: 'Contoh: Audio menyebut "apartment" atau "crowded", lalu opsi menulis "department" atau "clouded" → 90% pengecoh!'
+      },
+      {
+        cat: 'LISTENING',
+        catLabel: 'Listening Part A–C',
+        title: '3. Wish & Conditional Reversal (Pembalikan Fakta)',
+        body: 'Kalimat pengandaian selalu bermakna kebalikan dari fakta sebenarnya. Jika terdengar <em>"I wish I had gone to the concert"</em>, artinya ia <strong>tidak pergi</strong>.',
+        trap: 'Pola: Wish + V2 → fakta Present negatif | Wish + had V3 → fakta Past negatif.'
+      },
+      {
+        cat: 'LISTENING',
+        catLabel: 'Listening Part A–C',
+        title: '4. Double Negatives & Almost Negatives',
+        body: 'Dua penyangkalan menghasilkan makna positif: <em>"It is not impossible"</em> = <strong>It is possible</strong>. Kata <em>hardly, barely, rarely, seldom</em> bermakna hampir tidak pernah.',
+        trap: 'Contoh: "Nobody works harder than John" = John adalah pekerja paling keras.'
+      },
+      {
+        cat: 'LISTENING',
+        catLabel: 'Listening Part A–C',
+        title: '5. Strategi Part B & C (Long Conversations & Talks)',
+        body: 'Dengarkan <strong>2 kalimat pertama</strong> dengan saksama karena hampir selalu menjadi jawaban soal nomor pertama (Topik Utama). Urutan pertanyaan selalu mengikuti urutan cerita.',
+        trap: 'Gunakan simbol cepat saat mencatat (→, ↑, ↓, ≠); jangan menulis kalimat lengkap.'
+      },
+      {
+        cat: 'STRUCTURE',
+        catLabel: 'Structure (No. 1–15)',
+        title: '6. Jebakan Prepositional Phrase & Appositive',
+        body: 'Kata benda yang didahului preposisi (<em>in, on, at, of, for, with, by</em>) atau diapit dua koma (Appositive) <strong>TIDAK PERNAH bisa menjadi Subject atau Verb utama</strong>.',
+        trap: 'Contoh: "The collection [of rare stamps] (is/are) valuable." → Subject-nya "collection" (tunggal), jawabannya "is".'
+      },
+      {
+        cat: 'STRUCTURE',
+        catLabel: 'Structure (No. 1–15)',
+        title: '7. Rumus Connector vs Main Verb',
+        body: 'Hitung jumlah kata kerja utama (Main Verb) dan kata penghubung (Connector: <em>who, which, that, because, although, and</em>). Rumus mutlak: <strong>Main Verb = Connector + 1</strong>.',
+        trap: 'Jika ada 2 kata kerja utama tanpa 1 pun connector di kalimat, kalimat tersebut pasti salah!'
+      },
+      {
+        cat: 'STRUCTURE',
+        catLabel: 'Structure (No. 1–15)',
+        title: '8. Reduced Participles (V-ing vs V3)',
+        body: 'Jika kalimat sudah punya Subject & Main Verb lengkap, bagian kosong di tengah kalimat sering berupa penyingkatan klausa: <strong>V-ing</strong> untuk makna aktif, <strong>V3</strong> untuk makna pasif.',
+        trap: 'Ciri cepat V3 pasif: sering diikuti preposisi "by", "in", "at", atau keterangan waktu tanpa objek langsung.'
+      },
+      {
+        cat: 'STRUCTURE',
+        catLabel: 'Structure (No. 1–15)',
+        title: '9. Negative Inversion & Conditional Tanpa "If"',
+        body: 'Jika kalimat diawali ekspresi negatif (<em>Never, Rarely, Hardly, Not only</em>) atau pengandaian tanpa "if" (<em>Had, Were, Should</em>), posisinya dibalik menjadi <strong>Auxiliary + Subject + Verb</strong>.',
+        trap: 'Contoh: "Had I known..." = "If I had known...". Bukan kalimat tanya!'
+      },
+      {
+        cat: 'STRUCTURE',
+        catLabel: 'Structure (No. 1–15)',
+        title: '10. Causative Verbs & Subjunctive (Langganan Keluar!)',
+        body: '<strong>Causative:</strong> make/have/let + orang + <strong>V1 murni</strong>; get + orang + <strong>to V1</strong>; have/get + benda + <strong>V3</strong>.<br><strong>Subjunctive:</strong> recommend/suggest/insist + that + S + <strong>V1 murni (tanpa -s/-ed)</strong>.',
+        trap: 'Contoh Subjunctive: "The doctor recommended that he <u>take</u> (bukan takes) the medicine."'
+      },
+      {
+        cat: 'WRITTEN',
+        catLabel: 'Written Expression (No. 16–40)',
+        title: '11. Word Form: Adverb (-ly) vs Adjective',
+        body: '<strong>Adjective menerangkan Noun</strong>, sedangkan <strong>Adverb (-ly) menerangkan Verb, Adjective, atau Adverb lain</strong>.',
+        trap: 'Cek kata sebelum/sesudah kata bergaris bawah "-ly": jika menempel pada Noun (misal "crucially role"), itu salah!'
+      },
+      {
+        cat: 'WRITTEN',
+        catLabel: 'Written Expression (No. 16–40)',
+        title: '12. Parallel Structure & Comparisons ("than that of")',
+        body: 'Kata sebelum dan sesudah <i>and, but, or</i> serta pasangan <i>both...and, neither...nor, not only...but also</i> wajib setara kelas katanya.',
+        trap: 'Cek perbandingan: "The climate of Bali is warmer than <u>that of</u> (bukan hanya than) Jakarta."'
+      },
+      {
+        cat: 'WRITTEN',
+        catLabel: 'Written Expression (No. 16–40)',
+        title: '13. Kata yang Sering Tertukar & Uncountable Nouns',
+        body: '• <strong>Another</strong> + singular | <strong>Other</strong> + plural/uncountable.<br>• <strong>Many/Few</strong> + plural | <strong>Much/Little</strong> + uncountable.<br>• <strong>Alike</strong> di akhir kalimat | <strong>Like</strong> + Noun.',
+        trap: 'Uncountable Nouns tanpa akhiran "-s": informations, equipments, furnitures, advices, researches → SEMUANYA SALAH!'
+      },
+      {
+        cat: 'WRITTEN',
+        catLabel: 'Written Expression (No. 16–40)',
+        title: '14. Passive Voice Benda Mati + By & Pronoun',
+        body: 'Jika subjek kalimat berupa benda mati (<em>The bridge, The seismograph</em>) dan diikuti pelaku <strong>by</strong>, kata kerjanya wajib berbentuk pasif (<strong>to be + V3</strong>).',
+        trap: 'Kata "Each", "Every", "One of the + plural noun" selalu memakai Verb tunggal (is/has/was).'
+      },
+      {
+        cat: 'READING',
+        catLabel: 'Reading & Waktu',
+        title: '15. Peta Kalimat Pertama & Eliminasi Kata Mutlak',
+        body: 'Baca <strong>kalimat pertama setiap paragraf</strong> dalam 30 detik untuk memetakan ide pokok, lalu langsung baca pertanyaan dan scan kata kuncinya.',
+        trap: 'Eliminasi opsi yang mengandung kata mutlak: <strong>always, never, all, none, only, impossible</strong> (hampir selalu salah).'
+      },
+      {
+        cat: 'READING',
+        catLabel: 'Reading & Waktu',
+        title: '16. Strategi Pembagian Waktu 115 Menit',
+        body: '• <strong>Listening (35 menit):</strong> Ikuti tempo audio.<br>• <strong>Structure (25 menit / 40 soal):</strong> No. 1–15 maksimal <strong>7 menit</strong>, No. 16–40 sisa <strong>18 menit</strong>.<br>• <strong>Reading (55 menit / 50 soal):</strong> Maksimal <strong>11 menit per bacaan</strong>.',
+        trap: 'Tidak ada pengurangan nilai untuk jawaban salah — pastikan seluruh 140 nomor terisi!'
+      }
+    ];
+
+    let activeTipFilter = 'ALL';
+
+    function filterTips(cat) {
+      activeTipFilter = cat;
+      document.querySelectorAll('.tf-btn').forEach(b => {
+        b.className = 'tf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`tf-${cat}`).className = 'tf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white shadow-sm transition';
+      renderTips();
+    }
+
+    function renderTips() {
+      const list = activeTipFilter === 'ALL' ? tipsCards : tipsCards.filter(t => t.cat === activeTipFilter);
+      document.getElementById('tips-grid').innerHTML = list.map(t => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+          <div class="space-y-2.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">${t.catLabel}</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${t.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${t.body}</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-rose-50 border-l-4 border-rose-500 text-xs text-rose-900 font-medium">
+            ${t.trap}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. TAB 3 DATA: 35 BANK LATIHAN SOAL + AUDIO + TIMER
+    // (8 Listening, 11 Structure, 10 Written Expression, 6 Reading)
+    // =========================================================================
+    const readingPassages = {
+      p1: {
+        title: 'Passage 1: Bioluminescence in the Deep Ocean',
+        text: 'In the perpetual darkness of the ocean’s bathypelagic zone, located between 1,000 and 4,000 meters beneath the surface, sunlight never penetrates. Yet this seemingly barren environment is illuminated by a remarkable biological phenomenon known as bioluminescence—the production and emission of light by living organisms. Unlike incandescent light bulbs, which generate substantial heat alongside illumination, bioluminescence is often referred to as "cold light" because less than twenty percent of the energy expended produces thermal radiation. Deep-sea creatures utilize this living light for diverse evolutionary purposes. Some species of anglerfish dangle a glowing lure filled with bioluminescent bacteria to attract unsuspecting prey, whereas certain deep-sea squid eject a cloud of luminous fluid rather than dark ink to startle predators and mask their escape.'
+      },
+      p2: {
+        title: 'Passage 2: The Anasazi Cliff Dwellings & Dendrochronology',
+        text: 'During the late twelfth century, the Ancestral Puebloans, historically referred to by archaeologists as the Anasazi, began constructing elaborate stone apartment complexes beneath the overhanging cliffs of Mesa Verde in southwestern Colorado. Using sandstone blocks shaped with harder river stones and bound together with mud mortar, builders erected multi-story structures containing hundreds of rooms and subterranean ceremonial chambers called kivas. By approximately 1300 C.E., however, the Anasazi abruptly abandoned their cliff dwellings and migrated southward. Dendrochronology, or tree-ring dating, indicates that a severe, twenty-four-year drought—known as the Great Drought—devastated agricultural yields, compelling the population to seek more reliable water sources.'
+      }
+    };
+
+    const quizBank = [
+      // --- 8 LISTENING AUDIO QUESTIONS ---
+      {
+        id: 'q1', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 1–2: Second Line & Synonyms',
+        dialogue: [
+          { role: 'Woman', line: 'Did you manage to get the tickets for tonight’s symphony concert?' },
+          { role: 'Man', line: 'They were completely sold out by the time I reached the box office.' }
+        ],
+        prompt: 'What does the man mean?',
+        opts: ['He arrived early enough to buy front-row tickets.', 'He was unable to purchase any tickets for the concert.', 'The symphony concert was postponed until next week.', 'He sold his extra concert tickets at the box office.'],
+        ans: 1,
+        exp: 'Fokus pada ucapan pembicara kedua: <em>"They were completely sold out..."</em> (tiketnya sudah habis terjual), bersinonim dengan <em>unable to purchase any tickets</em>. Opsi D adalah jebakan bunyi mirip <em>sold</em>.'
+      },
+      {
+        id: 'q2', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 14: Wishes & Untrue Conditions',
+        dialogue: [
+          { role: 'Man', line: 'Are you ready to submit our group research proposal this afternoon?' },
+          { role: 'Woman', line: 'I wish Professor Miller had given us just two more days to revise the data!' }
+        ],
+        prompt: 'What does the woman imply?',
+        opts: ['Professor Miller extended the deadline by two days.', 'She has already finished revising all the research data.', 'She feels she needs more time to work on the proposal.', 'They will submit the proposal two days late.'],
+        ans: 2,
+        exp: 'Kalimat pengandaian <em>"I wish Professor Miller had given us two more days"</em> berarti faktanya dosen <strong>tidak</strong> memberi tambahan waktu, sehingga ia merasa masih butuh waktu lebih.'
+      },
+      {
+        id: 'q3', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 11: Expressions of Agreement',
+        dialogue: [
+          { role: 'Woman', line: 'The acoustics in the new campus auditorium are far better than in the old hall.' },
+          { role: 'Man', line: 'You can say that again!' }
+        ],
+        prompt: 'What does the man mean?',
+        opts: ['He did not hear what the woman just said.', 'He strongly agrees with the woman’s opinion.', 'He wants the woman to repeat her presentation.', 'He prefers the acoustics in the old auditorium.'],
+        ans: 1,
+        exp: 'Idiom <em>"You can say that again!"</em> bermakna sangat setuju (<em>strong agreement</em>).'
+      },
+      {
+        id: 'q4', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 17: Idioms & Phrasal Verbs',
+        dialogue: [
+          { role: 'Man', line: 'Have you decided whether to accept the summer internship in Jakarta?' },
+          { role: 'Woman', line: 'I’m still on the fence because the relocation costs are quite high.' }
+        ],
+        prompt: 'What does the woman mean?',
+        opts: ['She has not made a decision yet.', 'She is repairing the fence around her apartment.', 'She has already rejected the internship offer.', 'She decided to move to Jakarta next summer.'],
+        ans: 0,
+        exp: 'Idiom <em>"on the fence"</em> berarti masih ragu / belum mengambil keputusan (<em>undecided</em>).'
+      },
+      {
+        id: 'q5', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 17: Common Campus Idioms',
+        dialogue: [
+          { role: 'Woman', line: 'I thought the chemistry midterm exam was going to be extremely difficult.' },
+          { role: 'Man', line: 'It turned out to be a piece of cake, didn’t it?' }
+        ],
+        prompt: 'What does the man mean?',
+        opts: ['He ate a piece of cake after the exam.', 'The chemistry exam was very easy.', 'The exam was harder than he expected.', 'He forgot to study for the chemistry test.'],
+        ans: 1,
+        exp: 'Idiom <em>"a piece of cake"</em> bermakna sangat mudah (<em>very easy</em>).'
+      },
+      {
+        id: 'q6', cat: 'LISTENING', label: 'Listening Part A • Short Conversation',
+        skill: 'Skill 17: Phrasal Verbs (Put Off)',
+        dialogue: [
+          { role: 'Man', line: 'Did Sarah buy that expensive laptop she was looking at?' },
+          { role: 'Woman', line: 'She decided to put off the purchase until next semester.' }
+        ],
+        prompt: 'What did Sarah do?',
+        opts: ['She bought the laptop immediately.', 'She delayed buying the laptop.', 'She put the laptop on her desk.', 'She borrowed a laptop for the semester.'],
+        ans: 1,
+        exp: 'Phrasal verb <em>"put off"</em> bermakna menunda (<em>delay / postpone</em>).'
+      },
+      {
+        id: 'q7', cat: 'LISTENING', label: 'Listening Part B • Longer Conversation',
+        skill: 'Skill 18–22: Detail in Campus Dialogue',
+        dialogue: [
+          { role: 'Man', line: 'Excuse me, I need to register for the organic chemistry lab, but the online portal says the section is closed.' },
+          { role: 'Woman', line: 'Because lab space is limited to twenty students, you’ll need to get a signed permission slip from Dr. Henderson before our office can override the system.' },
+          { role: 'Man', line: 'I see. Do you know if she’s holding office hours this morning?' },
+          { role: 'Woman', line: 'Yes, she’s in the Science Building, Room 304, until noon.' }
+        ],
+        prompt: 'What must the man do first in order to enroll in the lab?',
+        opts: ['Wait until next semester when more lab space opens.', 'Pay an extra lab fee at the registrar’s office.', 'Obtain written approval from Dr. Henderson.', 'Register through a different online student portal.'],
+        ans: 2,
+        exp: 'Pembicara wanita menjelaskan syaratnya: <em>"get a signed permission slip from Dr. Henderson"</em> (persetujuan tertulis dari Dr. Henderson).'
+      },
+      {
+        id: 'q8', cat: 'LISTENING', label: 'Listening Part C • Academic Talk',
+        skill: 'Skill 23–27: Academic Lecture Comprehension',
+        dialogue: [
+          { role: 'Woman', line: 'Today we’re examining how monarch butterflies navigate thousands of miles during their annual migration to central Mexico. Recent studies reveal that monarchs rely primarily on a time-compensated sun compass in their antennae. Even on overcast days when the sun is obscured, they can detect polarized ultraviolet light to stay on course.' }
+        ],
+        prompt: 'How do monarch butterflies navigate when the sky is cloudy?',
+        opts: ['By following the magnetic field of mountain ranges.', 'By sensing polarized ultraviolet light.', 'By flying only at night using starlight.', 'By following older butterflies that know the route.'],
+        ans: 1,
+        exp: 'Kalimat terakhir kuliah menyebutkan: <em>"Even on overcast days when the sun is obscured, they can detect polarized ultraviolet light to stay on course."</em>'
+      },
+
+      // --- 11 STRUCTURE QUESTIONS (NO. 1-15) ---
+      {
+        id: 'q9', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 1–3: Subject-Verb Agreement & Preposition',
+        prompt: 'The migration patterns of monarch butterflies _______ studied extensively by entomologists for decades.',
+        opts: ['has been', 'have been', 'is being', 'was'],
+        ans: 1,
+        exp: 'Subject utamanya <strong>"patterns"</strong> (jamak), bukan <em>butterflies</em>. Dengan keterangan <em>for decades</em>, gunakan Present Perfect jamak: <strong>have been</strong>.'
+      },
+      {
+        id: 'q10', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 4–5: Appositives',
+        prompt: '_______, a renowned Indonesian aerospace engineer, contributed significantly to modern aircraft design.',
+        opts: ['He was B.J. Habibie', 'B.J. Habibie was', 'B.J. Habibie', 'That B.J. Habibie'],
+        ans: 2,
+        exp: 'Frasa di antara dua koma adalah <strong>Appositive</strong>. Kalimat sudah memiliki Main Verb (<em>contributed</em>), sehingga hanya membutuhkan Subject murni tanpa verb: <strong>B.J. Habibie</strong>.'
+      },
+      {
+        id: 'q11', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 9–12: Noun Clause as Subject',
+        prompt: '_______ the Great Barrier Reef is visible from outer space makes it one of the most extraordinary natural structures on Earth.',
+        opts: ['Because', 'That', 'It is', 'What'],
+        ans: 1,
+        exp: 'Ada 2 Verb utama (<em>is visible</em> dan <em>makes</em>), sehingga butuh 1 connector. Klausa <em>"That the Great Barrier Reef is visible..."</em> menjadi <strong>Noun Clause Subject</strong> bagi <em>makes</em>.'
+      },
+      {
+        id: 'q12', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 13–14: Reduced Adjective Clause (Passive)',
+        prompt: 'Artifacts _______ during the excavation of the ancient harbor provided crucial evidence of early maritime trade.',
+        opts: ['uncovered', 'uncovering', 'were uncovered', 'they uncovered'],
+        ans: 0,
+        exp: 'Main Verb kalimat adalah <strong>provided</strong>. Bagian rumpang adalah penyingkatan dari <em>"which were uncovered"</em> (pasif), sehingga memakai V3: <strong>uncovered</strong>.'
+      },
+      {
+        id: 'q13', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 15–19: Negative Inversion (Not Only)',
+        prompt: 'Not only _______ solar radiation, but it also regulates global ocean currents and atmospheric temperatures.',
+        opts: ['the ocean absorbs', 'does the ocean absorb', 'absorbs the ocean', 'the ocean does absorb'],
+        ans: 1,
+        exp: 'Diawali ekspresi negatif <strong>Not only</strong>, susunan wajib dibalik menjadi <strong>Auxiliary + Subject + Verb</strong> → <strong>does the ocean absorb</strong>.'
+      },
+      {
+        id: 'q14', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 15–19: Negative Inversion (Rarely)',
+        prompt: 'Rarely _______ such a high concentration of marine biodiversity in temperate coastal waters.',
+        opts: ['scientists observe', 'do scientists observe', 'scientists are observing', 'observing scientists'],
+        ans: 1,
+        exp: 'Kata keterangan negatif <strong>Rarely</strong> di awal kalimat memicu inversi: <strong>do scientists observe</strong>.'
+      },
+      {
+        id: 'q15', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 18: Conditional Inversion Without If',
+        prompt: '_______ earlier about the sudden schedule change, the research team would have adjusted its departure time.',
+        opts: ['If they knew', 'Had they known', 'They had known', 'Should they know'],
+        ans: 1,
+        exp: 'Klausa utama menggunakan <em>would have adjusted</em> (Conditional Type 3). Pengandaian tanpa <em>if</em> dibalik menjadi <strong>Had + Subject + V3</strong> → <strong>Had they known</strong>.'
+      },
+      {
+        id: 'q16', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 6–8: Preposition vs Conjunction',
+        prompt: '_______ the severe volcanic eruption in 1815, Mount Tambora caused global temperatures to drop significantly.',
+        opts: ['Because', 'Although', 'Because of', 'Despite of'],
+        ans: 2,
+        exp: 'Setelah bagian rumpang hanya terdapat Noun Phrase (<em>the severe volcanic eruption in 1815</em>), sehingga wajib memakai preposisi <strong>Because of</strong>.'
+      },
+      {
+        id: 'q17', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 11–12: Adjective Clause Connector',
+        prompt: 'The new telescope allows astronomers to observe distant galaxies _______ were previously invisible from Earth.',
+        opts: ['what', 'whose', 'that', 'where'],
+        ans: 2,
+        exp: 'Dibutuhkan Relative Pronoun sebagai subjek klausa sifat untuk benda (<em>galaxies</em>), yaitu <strong>that</strong> atau <em>which</em>.'
+      },
+      {
+        id: 'q18', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 35: Subjunctive Mood',
+        prompt: 'The university advisor recommended that every freshman _______ an introductory academic writing course.',
+        opts: ['takes', 'take', 'took', 'taking'],
+        ans: 1,
+        exp: 'Aturan Subjunctive: setelah <em>recommend that + Subject</em>, kata kerja wajib memakai V1 murni (bare infinitive) tanpa "-s": <strong>take</strong>.'
+      },
+      {
+        id: 'q19', cat: 'STRUCTURE', label: 'Structure • No. 1–15',
+        skill: 'Skill 16: Correlative Inversion (No Sooner...Than)',
+        prompt: '_______ had the astronomer calibrated the radio telescope than an unusual signal appeared on the monitor.',
+        opts: ['No sooner', 'Hardly', 'Not only', 'Seldom'],
+        ans: 0,
+        exp: 'Pasangan idiom inversi wajib: <strong>No sooner</strong> + had + S + V3 + <strong>than</strong>... (<em>Hardly</em> berpasangan dengan <em>when</em>).'
+      },
+
+      // --- 10 WRITTEN EXPRESSION QUESTIONS (NO. 16-40) ---
+      {
+        id: 'q20', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 24–26: Parallel Structure',
+        sentenceHtml: 'Marine biologists study how deep-sea fish <span class="we-u">adapt</span><span class="we-tag">(A)</span> to extreme pressure, <span class="we-u">conserve</span><span class="we-tag">(B)</span> energy, and <span class="we-u">producing</span><span class="we-tag">(C)</span> their own <span class="we-u">bioluminescent</span><span class="we-tag">(D)</span> light.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) adapt', '(B) conserve', '(C) producing', '(D) bioluminescent'],
+        ans: 2,
+        exp: 'Parallel Structure: <em>adapt</em> (V1), <em>conserve</em> (V1), dan <strong>produce</strong> (V1) wajib sejajar, bukan <em>producing</em> (C).'
+      },
+      {
+        id: 'q21', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 39–40: Countable vs Uncountable Nouns',
+        sentenceHtml: 'Despite <span class="we-u">much</span><span class="we-tag">(A)</span> recent technological advances, meteorologists still face <span class="we-u">considerable</span><span class="we-tag">(B)</span> difficulty in predicting <span class="we-u">localized</span><span class="we-tag">(C)</span> flash floods <span class="we-u">accurately</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) much', '(B) considerable', '(C) localized', '(D) accurately'],
+        ans: 0,
+        exp: 'Kata benda <strong>advances</strong> berbentuk jamak (<em>countable plural</em>), sehingga wajib memakai <strong>many</strong>, bukan <em>much</em> (A).'
+      },
+      {
+        id: 'q22', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 46–48: Adjective vs Adverb (-ly)',
+        sentenceHtml: 'Tropical rainforests <span class="we-u">play</span><span class="we-tag">(A)</span> a <span class="we-u">crucially</span><span class="we-tag">(B)</span> role in <span class="we-u">regulating</span><span class="we-tag">(C)</span> the Earth’s <span class="we-u">climate</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) play', '(B) crucially', '(C) regulating', '(D) climate'],
+        ans: 1,
+        exp: 'Kata <em>role</em> adalah Noun, sehingga harus diterangkan oleh Adjective <strong>crucial</strong>, bukan Adverb <em>crucially</em> (B).'
+      },
+      {
+        id: 'q23', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 46–48: Adverb (-ly) Modifying Verb',
+        sentenceHtml: 'The newly <span class="we-u">constructed</span><span class="we-tag">(A)</span> suspension bridge was <span class="we-u">careful</span><span class="we-tag">(B)</span> inspected by structural engineers <span class="we-u">before</span><span class="we-tag">(C)</span> it opened to <span class="we-u">public</span><span class="we-tag">(D)</span> traffic.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) constructed', '(B) careful', '(C) before', '(D) public'],
+        ans: 1,
+        exp: 'Untuk menerangkan kata kerja pasif <em>inspected</em>, wajib memakai Adverb <strong>carefully</strong>, bukan Adjective <em>careful</em> (B).'
+      },
+      {
+        id: 'q24', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 37–38: Passive Voice',
+        sentenceHtml: 'The first modern seismograph, an instrument <span class="we-u">used</span><span class="we-tag">(A)</span> to record earthquake waves, <span class="we-u">invented</span><span class="we-tag">(B)</span> in 1880 <span class="we-u">by</span><span class="we-tag">(C)</span> British geologist John Milne <span class="we-u">in Japan</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) used', '(B) invented', '(C) by', '(D) in Japan'],
+        ans: 1,
+        exp: 'Subjek benda mati (<em>seismograph</em>) diikuti pelaku <em>by British geologist John Milne</em> wajib berbentuk pasif: <strong>was invented</strong>, bukan <em>invented</em> (B).'
+      },
+      {
+        id: 'q25', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 43–45: Relative Pronoun (Whom vs Which)',
+        sentenceHtml: 'Tropical rainforests are <span class="we-u">home</span><span class="we-tag">(A)</span> to more than half of the world’s terrestrial species, <span class="we-u">many</span><span class="we-tag">(B)</span> of <span class="we-u">whom</span><span class="we-tag">(C)</span> have not yet been <span class="we-u">classified</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) home', '(B) many', '(C) whom', '(D) classified'],
+        ans: 2,
+        exp: '<em>Whom</em> hanya untuk manusia. Karena merujuk pada <em>terrestrial species</em>, wajib menggunakan <strong>which</strong> (<em>many of which</em>), bukan <em>whom</em> (C).'
+      },
+      {
+        id: 'q26', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 27–29: Comparative for Two Items',
+        sentenceHtml: 'Of the two architectural proposals <span class="we-u">submitted</span><span class="we-tag">(A)</span> to the city council, the <span class="we-u">second</span><span class="we-tag">(B)</span> one is definitely the <span class="we-u">most</span><span class="we-tag">(C)</span> cost-effective <span class="we-u">solution</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) submitted', '(B) second', '(C) most', '(D) solution'],
+        ans: 2,
+        exp: 'Membandingkan <strong>2 hal</strong> (<em>Of the two architectural proposals</em>) harus memakai Comparative (<strong>more</strong>), bukan Superlative <em>most</em> (C).'
+      },
+      {
+        id: 'q27', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 40: Uncountable Nouns Without -s',
+        sentenceHtml: 'A <span class="we-u">large</span><span class="we-tag">(A)</span> <span class="we-u">amount</span><span class="we-tag">(B)</span> of <span class="we-u">informations</span><span class="we-tag">(C)</span> about ancient trade routes <span class="we-u">was</span><span class="we-tag">(D)</span> uncovered by archaeologists.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) large', '(B) amount', '(C) informations', '(D) was'],
+        ans: 2,
+        exp: '<strong>Information</strong> adalah Uncountable Noun (tidak bisa dihitung), sehingga tidak pernah memiliki akhiran "-s" (C).'
+      },
+      {
+        id: 'q28', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 25: Paired Conjunction Subject-Verb Agreement',
+        sentenceHtml: 'Neither the <span class="we-u">director</span><span class="we-tag">(A)</span> nor the <span class="we-u">actors</span><span class="we-tag">(B)</span> <span class="we-u">was</span><span class="we-tag">(C)</span> satisfied with the final <span class="we-u">scene</span><span class="we-tag">(D)</span> of the play.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) director', '(B) actors', '(C) was', '(D) scene'],
+        ans: 2,
+        exp: 'Pada pola <em>Neither A nor B</em>, Verb mengikuti subjek terdekat (<em>actors</em> = jamak), sehingga seharusnya <strong>were</strong>, bukan <em>was</em> (C).'
+      },
+      {
+        id: 'q29', cat: 'WRITTEN', label: 'Written Expression • No. 16–40',
+        skill: 'Skill 34: Causative Verbs (Have + Person + V1)',
+        sentenceHtml: 'The lab supervisor <span class="we-u">had</span><span class="we-tag">(A)</span> the graduate students <span class="we-u">to repeat</span><span class="we-tag">(B)</span> the chemical <span class="we-u">analysis</span><span class="we-tag">(C)</span> twice for <span class="we-u">accuracy</span><span class="we-tag">(D)</span>.',
+        prompt: 'Pilih bagian bergaris bawah (A, B, C, atau D) yang SALAH:',
+        opts: ['(A) had', '(B) to repeat', '(C) analysis', '(D) accuracy'],
+        ans: 1,
+        exp: 'Causative <em>have/had + orang</em> wajib diikuti V1 murni tanpa "to" (<strong>repeat</strong>, bukan <em>to repeat</em>) (B).'
+      },
+
+      // --- 6 READING COMPREHENSION QUESTIONS ---
+      {
+        id: 'q30', cat: 'READING', passageKey: 'p1', label: 'Reading Passage 1 • Main Idea',
+        skill: 'Reading Skill 1: Primary Purpose',
+        prompt: 'What is the primary purpose of Passage 1?',
+        opts: ['To compare incandescent bulbs with deep-sea fishing tools', 'To explain how bioluminescence is produced and used by deep-sea organisms', 'To argue that sunlight reaches the bathypelagic zone', 'To classify all species of anglerfish and deep-sea squid'],
+        ans: 1,
+        exp: 'Passage 1 menjelaskan fenomena bioluminescence di laut dalam, sifat "cold light"-nya, serta berbagai fungsi evolusionernya bagi organisme laut dalam.'
+      },
+      {
+        id: 'q31', cat: 'READING', passageKey: 'p1', label: 'Reading Passage 1 • Stated Detail',
+        skill: 'Reading Skill 3: Stated Detail',
+        prompt: 'According to Passage 1, why is bioluminescence called "cold light"?',
+        opts: ['It occurs only in freezing ocean temperatures.', 'It absorbs thermal radiation from seawater.', 'Less than twenty percent of its energy generates heat.', 'It relies on ice crystals mixed with bacteria.'],
+        ans: 2,
+        exp: 'Tertulis jelas pada teks: <em>"...bioluminescence is often referred to as \'cold light\' because less than twenty percent of the energy expended produces thermal radiation."</em>'
+      },
+      {
+        id: 'q32', cat: 'READING', passageKey: 'p1', label: 'Reading Passage 1 • Pronoun Referent',
+        skill: 'Reading Skill 5: Pronoun Reference',
+        prompt: 'The word "their" at the end of Passage 1 ("...and mask their escape") refers to _____.',
+        opts: ['deep-sea predators', 'unsuspecting prey', 'certain deep-sea squid', 'bioluminescent bacteria'],
+        ans: 2,
+        exp: 'Baca kalimatnya: <em>"...whereas certain deep-sea squid eject a cloud of luminous fluid rather than dark ink to startle predators and mask <strong>their</strong> escape."</em> Yang melarikan diri adalah <strong>certain deep-sea squid</strong>.'
+      },
+      {
+        id: 'q33', cat: 'READING', passageKey: 'p2', label: 'Reading Passage 2 • Vocabulary in Context',
+        skill: 'Reading Skill 8–10: Vocabulary in Context',
+        prompt: 'The word "erected" in Passage 2 is closest in meaning to _____.',
+        opts: ['destroyed', 'constructed', 'abandoned', 'excavated'],
+        ans: 1,
+        exp: 'Dalam konteks arsitektur <em>"builders erected multi-story structures"</em>, kata <strong>erected</strong> bermakna membangun (<strong>constructed</strong>).'
+      },
+      {
+        id: 'q34', cat: 'READING', passageKey: 'p2', label: 'Reading Passage 2 • Unstated Detail',
+        skill: 'Reading Skill 4: Unstated Detail (NOT)',
+        prompt: 'Which of the following is NOT mentioned in Passage 2 about the Mesa Verde cliff dwellings?',
+        opts: ['They contained underground ceremonial rooms called kivas.', 'They were built using shaped sandstone blocks and mud mortar.', 'They were constructed during the late twelfth century.', 'They were equipped with stone aqueducts for crop irrigation.'],
+        ans: 3,
+        exp: 'Opsi A, B, dan C semuanya tertulis jelas di dalam teks. Saluran air batu (<em>stone aqueducts</em>) tidak pernah disebutkan dalam bacaan.'
+      },
+      {
+        id: 'q35', cat: 'READING', passageKey: 'p2', label: 'Reading Passage 2 • Implied Detail',
+        skill: 'Reading Skill 6: Inference / Implied Detail',
+        prompt: 'What can be inferred about the Anasazi abandonment of Mesa Verde around 1300 C.E.?',
+        opts: ['An earthquake destroyed all of their sandstone buildings.', 'Prolonged lack of rainfall severely reduced their food supply.', 'They moved back into pithouses on top of the flat mesa.', 'Tree-ring dating proved they migrated to northern Canada.'],
+        ans: 1,
+        exp: 'Disebutkan bahwa <em>Great Drought</em> selama 24 tahun <em>"devastated agricultural yields"</em> (menghancurkan hasil panen), sehingga kekeringan berkepanjangan sangat mengurangi pasokan makanan mereka.'
+      }
+    ];
+
+    // Timer Simulation (25:00 Structure)
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('btn-timer');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = 'Resume';
+      } else {
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            document.getElementById('timer-display').textContent = formatTimer(timerSeconds);
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = 'Habis';
+            playSound('wrong');
+            showToast('Waktu simulasi 25 menit telah habis!', 'fa-stopwatch');
+          }
+        }, 1000);
+        btn.textContent = 'Pause';
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 25 * 60;
+      document.getElementById('timer-display').textContent = '25:00';
+      document.getElementById('btn-timer').textContent = 'Start';
+    }
+
+    // Listening Web Speech API
+    let openTranscripts = new Set();
+    let openExplanations = new Set();
+    let activeQuizCat = 'ALL';
+
+    function filterQuiz(cat) {
+      activeQuizCat = cat;
+      document.querySelectorAll('.qf-btn').forEach(b => {
+        b.className = 'qf-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition';
+      });
+      document.getElementById(`qf-${cat}`).className = 'qf-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white whitespace-nowrap shadow-sm transition';
+      renderQuiz();
+    }
+
+    function playListening(qId, rate) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Browser tidak mendukung pemutar suara otomatis. Silakan klik Lihat Transkrip.', 'fa-circle-info');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const q = quizBank.find(item => item.id === qId);
+      if (!q || !q.dialogue) return;
+
+      const voices = window.speechSynthesis.getVoices();
+      const enVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const femaleVoice = enVoices.find(v => /female|samantha|zira|victoria|google us english/i.test(v.name)) || enVoices[0];
+      const maleVoice = enVoices.find(v => /male|david|daniel|alex|mark/i.test(v.name)) || enVoices[1] || enVoices[0];
+
+      showToast(`Memutar dialog (${rate === 1.0 ? '1.0x Normal' : '0.8x Pelan'})...`, 'fa-volume-high');
+
+      q.dialogue.forEach(part => {
+        const u = new SpeechSynthesisUtterance(part.line);
+        u.lang = 'en-US';
+        u.rate = rate;
+        if (part.role === 'Woman') {
+          if (femaleVoice) u.voice = femaleVoice;
+          u.pitch = 1.15;
+        } else {
+          if (maleVoice) u.voice = maleVoice;
+          u.pitch = 0.88;
+        }
+        window.speechSynthesis.speak(u);
+      });
+    }
+
+    function stopListening() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function toggleTranscript(qId) {
+      if (openTranscripts.has(qId)) openTranscripts.delete(qId);
+      else openTranscripts.add(qId);
+      renderQuiz();
+    }
+
+    function toggleExplanation(qId) {
+      if (openExplanations.has(qId)) openExplanations.delete(qId);
+      else openExplanations.add(qId);
+      renderQuiz();
+    }
+
+    function selectOption(qId, optIdx) {
+      const q = quizBank.find(item => item.id === qId);
+      if (!q) return;
+
+      const wasAnswered = Object.prototype.hasOwnProperty.call(state.answers, qId);
+      state.answers[qId] = optIdx;
+      openExplanations.add(qId);
+
+      if (optIdx === q.ans) {
+        playSound('correct');
+        if (!wasAnswered) {
+          state.xp += 15;
+          showToast('Jawaban Benar! +15 XP', 'fa-star');
+        } else {
+          showToast('Tepat sekali!', 'fa-circle-check');
+        }
+        const errIdx = state.errorIds.indexOf(qId);
+        if (errIdx !== -1) state.errorIds.splice(errIdx, 1);
+
+        if (quizBank.every(item => state.answers[item.id] === item.ans)) {
+          launchConfetti();
+        }
+      } else {
+        playSound('wrong');
+        if (!state.errorIds.includes(qId)) state.errorIds.push(qId);
+        showToast('Kurang tepat! Tercatat di Error Log.', 'fa-book-medical');
+      }
+
+      saveState();
+      renderQuiz();
+    }
+
+    function resetQuizAnswers() {
+      state.answers = {};
+      openExplanations.clear();
+      saveState();
+      renderQuiz();
+      showToast('Semua jawaban latsol direset!', 'fa-rotate-right');
+    }
+
+    function renderQuiz() {
+      const list = activeQuizCat === 'ALL' ? quizBank : quizBank.filter(q => q.cat === activeQuizCat);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('quiz-container').innerHTML = list.map((q, idx) => {
+        const chosen = state.answers[q.id];
+        const isAnswered = chosen !== undefined;
+        const isCorrect = chosen === q.ans;
+        const showTr = openTranscripts.has(q.id);
+        const showEx = openExplanations.has(q.id);
+        const passage = q.passageKey ? readingPassages[q.passageKey] : null;
+
+        return `
+          <div id="qcard-${q.id}" class="bg-white rounded-3xl p-5 sm:p-6 border ${isAnswered ? (isCorrect ? 'border-emerald-300' : 'border-rose-300') : 'border-slate-200'} shadow-sm transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-slate-900 text-white font-mono text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800">${q.label}</span>
+              </div>
+              <span class="text-xs font-bold text-indigo-600">${q.skill}</span>
+            </div>
+
+            ${passage ? `
+              <div class="mb-4 p-4 rounded-2xl bg-amber-50/60 border border-amber-200">
+                <div class="text-xs font-extrabold text-amber-900 uppercase tracking-wider mb-1.5">
+                  <i class="fa-solid fa-book-open mr-1"></i> ${passage.title}
+                </div>
+                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${passage.text}</p>
+              </div>
+            ` : ''}
+
+            ${q.cat === 'LISTENING' ? `
+              <div class="mb-4 p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="playListening('${q.id}', 1.0)" class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-sky-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                      <i class="fa-solid fa-play"></i> Putar Normal (1.0x)
+                    </button>
+                    <button onclick="playListening('${q.id}', 0.8)" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5 transition">
+                      <i class="fa-solid fa-gauge"></i> Putar Pelan (0.8x)
+                    </button>
+                    <button onclick="stopListening()" title="Stop Audio" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs transition">
+                      <i class="fa-solid fa-stop"></i>
+                    </button>
+                  </div>
+
+                  <button onclick="toggleTranscript('${q.id}')" class="px-3 py-1.5 rounded-xl border border-white/25 text-xs font-bold text-amber-300 hover:bg-white/10 transition">
+                    <i class="fa-solid fa-closed-captioning mr-1"></i> ${showTr ? 'Sembunyikan Transkrip' : 'Lihat Transkrip'}
+                  </button>
+                </div>
+
+                ${showTr ? `
+                  <div class="mt-3 pt-3 border-t border-white/15 space-y-1.5 text-xs text-slate-200 animate-in">
+                    ${q.dialogue.map(d => `<div><strong class="text-sky-300">${d.role}:</strong> "${d.line}"</div>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            ${q.sentenceHtml ? `
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-900 leading-relaxed mb-3">
+                ${q.sentenceHtml}
+              </div>
+            ` : ''}
+
+            <p class="text-sm sm:text-base font-bold text-slate-900 mb-4 leading-relaxed">${q.prompt}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${q.opts.map((opt, i) => {
+                let style = 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300 text-slate-800';
+                let badge = 'bg-slate-100 text-slate-700';
+
+                if (isAnswered) {
+                  if (i === q.ans) {
+                    style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold ring-2 ring-emerald-500/20';
+                    badge = 'bg-emerald-600 text-white';
+                  } else if (i === chosen && chosen !== q.ans) {
+                    style = 'border-rose-500 bg-rose-50 text-rose-950 font-bold';
+                    badge = 'bg-rose-600 text-white';
+                  } else {
+                    style = 'border-slate-200 bg-slate-50 text-slate-400';
+                  }
+                }
+
+                return `
+                  <button onclick="selectOption('${q.id}', ${i})" class="w-full text-left p-3.5 rounded-2xl border-2 transition-all flex items-center gap-3 text-xs sm:text-sm ${style}">
+                    <span class="w-7 h-7 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${badge}">${letters[i]}</span>
+                    <span class="flex-1">${opt}</span>
+                    ${isAnswered && i === q.ans ? '<i class="fa-solid fa-circle-check text-emerald-600"></i>' : ''}
+                    ${isAnswered && i === chosen && chosen !== q.ans ? '<i class="fa-solid fa-circle-xmark text-rose-600"></i>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${isAnswered ? `
+              <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${isCorrect ? '🎉 Jawaban Benar! (+15 XP)' : `❌ Jawaban Salah. Kunci: ${letters[q.ans]}`}
+                </span>
+                <button onclick="toggleExplanation('${q.id}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition">
+                  <i class="fa-solid fa-lightbulb mr-1"></i> ${showEx ? 'Tutup Bedah Jawaban' : 'Bedah Jawaban & Rumus'}
+                </button>
+              </div>
+              ${showEx ? `
+                <div class="mt-3 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed animate-in">
+                  <strong class="text-amber-950 block mb-1"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i> Bedah Jawaban &amp; Rumus:</strong>
+                  ${q.exp}
+                </div>
+              ` : ''}
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. TAB 4 DATA: GUDANG 12 WEB LATSOL, BUKU PDF & TUTOR YOUTUBE
+    // =========================================================================
+    const gudangResources = [
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '1. Exam English — TOEFL Practice Hub',
+        desc: 'Puluhan paket latihan soal interaktif format TOEFL PBT/ITP meliputi Structure (Grammar), Listening, Reading, dan Vocabulary dengan koreksi otomatis.',
+        url: 'https://www.examenglish.com/TOEFL/index.php',
+        btnText: 'Buka Exam English'
+      },
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '2. 4Tests — Free TOEFL Practice Exam',
+        desc: 'Simulasi soal pilihan ganda berbasis web gratis untuk mengasah kecepatan Structure & Written Expression serta Reading Comprehension.',
+        url: 'https://www.4tests.com/toefl',
+        btnText: 'Mulai Tes di 4Tests'
+      },
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '3. EnglishClub — TOEFL Structure & Reading',
+        desc: 'Latihan soal pencarian kesalahan kalimat (error identification) dan pemahaman bacaan akademik yang menyerupai pola resmi ETS.',
+        url: 'https://www.englishclub.com/esl-exams/ets-toefl-practice.php',
+        btnText: 'Kerjakan di EnglishClub'
+      },
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '4. UsingEnglish — 500+ Grammar Quizzes',
+        desc: 'Lebih dari 500 kuis tata bahasa terpisah per topik (Subject-Verb Agreement, Clauses, Participles, Inversion, Prepositions) untuk sesi Structure.',
+        url: 'https://www.usingenglish.com/quizzes/',
+        btnText: 'Buka 500+ Kuis Grammar'
+      },
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '5. Union Test Prep — Free TOEFL Practice',
+        desc: 'Latihan soal gratis per sesi lengkap dengan penjelasan alasan jawaban benar dan kartu hafalan (flashcards).',
+        url: 'https://uniontestprep.com/toefl/practice-test',
+        btnText: 'Buka Union Test Prep'
+      },
+      {
+        cat: 'WEB',
+        badge: 'WEB BANK LATSOL GRATIS',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        title: '6. Test-Guide — Free TOEFL Practice Tests',
+        desc: 'Direktori tes simulasi TOEFL gratis per bagian (Reading, Listening, Structure) lengkap dengan skor langsung.',
+        url: 'https://www.test-guide.com/free-toefl-practice-tests.html',
+        btnText: 'Buka Test-Guide'
+      },
+      {
+        cat: 'PDF',
+        badge: 'SOAL RESMI ETS • MP3 + PDF',
+        badgeColor: 'bg-sky-100 text-sky-800',
+        title: '7. ETS Official TOEFL ITP Sample Questions',
+        desc: 'Contoh soal resmi langsung dari pembuat tes ETS mencakup audio MP3 Listening asli, Structure, Reading, dan kunci jawaban.',
+        url: 'https://www.ets.org/toefl_itp/content/sample_questions.html',
+        btnText: 'Buka Soal Resmi ETS'
+      },
+      {
+        cat: 'PDF',
+        badge: 'BUKU PDF • KITAB WAJIB ITP',
+        badgeColor: 'bg-sky-100 text-sky-800',
+        title: '8. Longman Preparation Course for the TOEFL Test',
+        desc: 'Akses perpustakaan digital gratis di Archive.org untuk buku legendaris karya Deborah Phillips (berisi ribuan soal latihan per skill).',
+        url: 'https://archive.org/search?query=Longman+Preparation+Course+for+the+TOEFL+Test',
+        btnText: 'Buka Buku Longman'
+      },
+      {
+        cat: 'PDF',
+        badge: 'KOSAKATA AKADEMIK RESMI',
+        badgeColor: 'bg-sky-100 text-sky-800',
+        title: '9. 570 Academic Word List — Victoria University',
+        desc: 'Daftar resmi 570 rumpun kata akademik (Sublist 1–10) yang paling sering diujikan di sesi Reading dan Listening TOEFL.',
+        url: 'https://www.wgtn.ac.nz/lals/resources/academicwordlist',
+        btnText: 'Buka 570 Kata AWL'
+      },
+      {
+        cat: 'YT',
+        badge: 'TUTOR YOUTUBE • BAHASA INDONESIA',
+        badgeColor: 'bg-rose-100 text-rose-700',
+        title: '10. Yanto Tanjung — Playlist Lengkap Buku Longman',
+        desc: 'Membahas buku Longman Preparation Course secara urut dari Listening Skill 1–27, Structure Skill 1–60, hingga Reading Skill 1–13.',
+        url: 'https://www.youtube.com/@YantoTanjung/playlists',
+        btnText: 'Tonton Playlist YouTube'
+      },
+      {
+        cat: 'YT',
+        badge: 'SIMULASI YOUTUBE • FULL 50 SOAL',
+        badgeColor: 'bg-rose-100 text-rose-700',
+        title: '11. Simulasi Full Listening TOEFL ITP (50 Soal)',
+        desc: 'Kumpulan video simulasi penuh 50 soal Listening TOEFL ITP (Part A, B, C) dengan audio jernih dan pembahasan kunci jawaban.',
+        url: 'https://www.youtube.com/results?search_query=toefl+itp+listening+practice+test+with+answers',
+        btnText: 'Mulai Simulasi Listening'
+      },
+      {
+        cat: 'YT',
+        badge: 'TUTOR YOUTUBE • TRIK CEPAT',
+        badgeColor: 'bg-rose-100 text-rose-700',
+        title: '12. Kampung Inggris LC — Trik Cepat Structure',
+        desc: 'Video penjelasan singkat dan mudah dipahami untuk menjawab soal Structure & Written Expression di bawah 20 detik.',
+        url: 'https://www.youtube.com/results?search_query=kampung+inggris+lc+toefl+structure',
+        btnText: 'Tonton Kampung Inggris LC'
+      }
+    ];
+
+    let activeGudangFilter = 'ALL';
+
+    function filterGudang(cat) {
+      activeGudangFilter = cat;
+      document.querySelectorAll('.gf-btn').forEach(b => {
+        b.className = 'gf-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`gf-${cat}`).className = 'gf-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#0284c7] text-white shadow-sm transition';
+      renderGudang();
+    }
+
+    function renderGudang() {
+      const list = activeGudangFilter === 'ALL' ? gudangResources : gudangResources.filter(r => r.cat === activeGudangFilter);
+      document.getElementById('gudang-grid').innerHTML = list.map(r => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.badgeColor}">${r.badge}</span>
+            <h3 class="text-base font-extrabold text-slate-900 leading-snug">${r.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${r.desc}</p>
+          </div>
+          <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-[#0284c7] text-white text-xs font-extrabold transition flex items-center justify-center gap-2">
+            <span>${r.btnText}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. TAB 5 DATA: JADWAL BELAJAR 30 HARI (MINGGU 1 - MINGGU 4)
+    // =========================================================================
+    const schedule30Days = [
+      {
+        week: 'Minggu 1 (Hari 1–7): Diagnostik, Fondasi & Listening Comprehension',
+        days: [
+          { id: 'day-1', day: 'Hari 1', text: 'Kerjakan 1 paket Pre-Test Diagnostik (di Exam English / ETS Sample) untuk mengukur skor awal tanpa kamus.' },
+          { id: 'day-2', day: 'Hari 2', text: 'Kuasai Parts of Speech & hafalkan 20 Flashcard kata akademik (AWL) di Tab 1.' },
+          { id: 'day-3', day: 'Hari 3', text: 'Listening Part A: Tonton playlist Yanto Tanjung Skill 1–6 (Second Line Rule, Sinonim & Similar Sounds).' },
+          { id: 'day-4', day: 'Hari 4', text: 'Listening Part A: Pelajari Skill 7–13 (Negative Expressions, Double Negatives, Wish & Conditional Inversion).' },
+          { id: 'day-5', day: 'Hari 5', text: 'Listening Part A: Pelajari Skill 14–17 (Idioms, Phrasal Verbs & Agreement) + kerjakan 8 soal Listening Audio di Tab 3.' },
+          { id: 'day-6', day: 'Hari 6', text: 'Listening Part B & C (Long Conversations & Talks): Latihan teknik note-taking simbol (→, ↑, ↓, ≠) & menentukan topik utama.' },
+          { id: 'day-7', day: 'Hari 7', text: 'Review Minggu 1: Kerjakan 1 set Simulasi Full Listening 50 soal (35 menit) di YouTube & catat kesalahan di Error Log.' }
+        ]
+      },
+      {
+        week: 'Minggu 2 (Hari 8–14): Structure (Soal No. 1–15) — Pendongkrak Skor Tercepat',
+        days: [
+          { id: 'day-8', day: 'Hari 8', text: 'Structure Skill 1–5: Identifikasi Subject & Main Verb, coret Prepositional Phrases & Appositives.' },
+          { id: 'day-9', day: 'Hari 9', text: 'Structure Skill 6–8: Coordinate Connectors (and, but, so) & Adverb Clauses (because, although, while).' },
+          { id: 'day-10', day: 'Hari 10', text: 'Structure Skill 9–12: Noun Clauses (what, whether, that) & Adjective Clauses (who, whom, which, whose, where).' },
+          { id: 'day-11', day: 'Hari 11', text: 'Structure Skill 13–14: Reduced Adjective & Adverb Clauses (Participles V-ing aktif vs V3 pasif).' },
+          { id: 'day-12', day: 'Hari 12', text: 'Structure Skill 15–19: Negative Inversion (Never, Rarely, Not only) & pengandaian tanpa "if" (Had, Were, Should).' },
+          { id: 'day-13', day: 'Hari 13', text: 'Latihan intensif soal Structure (No. 1–15) di Tab 3 & UsingEnglish dengan target waktu 30 detik/soal.' },
+          { id: 'day-14', day: 'Hari 14', text: 'Review Minggu 2: Ulangi semua soal Structure di Tab Error Log sampai 100% terjawab benar.' }
+        ]
+      },
+      {
+        week: 'Minggu 3 (Hari 15–21): Written Expression (No. 16–40) & Reading Comprehension',
+        days: [
+          { id: 'day-15', day: 'Hari 15', text: 'Written Expression Skill 20–23: Subject-Verb Agreement dengan ekspresi kuantitas & Parallel Structure.' },
+          { id: 'day-16', day: 'Hari 16', text: 'Written Expression Skill 24–29: Paired Conjunctions (both...and, neither...nor) & Comparatives/Superlatives.' },
+          { id: 'day-17', day: 'Hari 17', text: 'Written Expression Skill 30–38: Tenses, Passive Voice (be + V3 + by), Causative Verbs, & Subjunctive.' },
+          { id: 'day-18', day: 'Hari 18', text: 'Written Expression Skill 39–60: Countable vs Uncountable, Word Form (-ly vs Adj), Another vs Other, Like vs Alike.' },
+          { id: 'day-19', day: 'Hari 19', text: 'Reading Skill 1–5: Teknik Skimming kalimat pertama tiap paragraf untuk Main Idea & Stated Details.' },
+          { id: 'day-20', day: 'Hari 20', text: 'Reading Skill 6–11: Unstated Details (NOT/EXCEPT), Pronoun Referents, Implied Details, & Vocabulary in Context.' },
+          { id: 'day-21', day: 'Hari 21', text: 'Review Minggu 3: Kerjakan seluruh soal Written Expression & Reading di Tab 3 dengan Timer 25 menit.' }
+        ]
+      },
+      {
+        week: 'Minggu 4 (Hari 22–30): Simulasi Full Test, Manajemen Waktu & Finalisasi',
+        days: [
+          { id: 'day-22', day: 'Hari 22', text: 'Latihan khusus kecepatan Reading: 5 teks (50 soal) dalam 55 menit (maksimal 11 menit per bacaan).' },
+          { id: 'day-23', day: 'Hari 23', text: 'Simulasi Full Test #1 (115 menit tanpa jeda sesuai jam tes asli) + hitung skor di Tab 7 Kalkulator.' },
+          { id: 'day-24', day: 'Hari 24', text: 'Bedah total hasil Simulasi #1: evaluasi setiap nomor yang salah beserta alasan aturan grammar/teksnya.' },
+          { id: 'day-25', day: 'Hari 25', text: 'Drilling topik terlemah berdasarkan Error Log (kerjakan minimal 30 soal pada sub-topik yang paling sering salah).' },
+          { id: 'day-26', day: 'Hari 26', text: 'Simulasi Full Test #2 (115 menit) dengan strategi pembagian waktu ketat (Structure 1–15: 7 mnt, Written 16–40: 18 mnt).' },
+          { id: 'day-27', day: 'Hari 27', text: 'Bedah total hasil Simulasi #2 & pastikan seluruh Error Log sudah bersih.' },
+          { id: 'day-28', day: 'Hari 28', text: 'Simulasi Full Test #3 (Gladi Bersih terakhir untuk mengunci stamina konsentrasi 2 jam).' },
+          { id: 'day-29', day: 'Hari 29', text: 'H-2: Berhenti mengerjakan soal berat. Baca santai Tab 2 (16 Pola Soal) & Flashcard 20 Kata Akademik.' },
+          { id: 'day-30', day: 'Hari 30', text: 'H-1: Siapkan kartu identitas/dokumen ujian, cek lokasi/perangkat tes, dan tidur cukup 7–8 jam!' }
+        ]
+      }
+    ];
+
+    function toggleDayDone(dayId) {
+      const idx = state.doneDays.indexOf(dayId);
+      if (idx === -1) {
+        state.doneDays.push(dayId);
+        state.xp += 15;
+        playSound('xp');
+        showToast('Target harian selesai! +15 XP', 'fa-calendar-check');
+        if (state.doneDays.length === 30) launchConfetti();
+      } else {
+        state.doneDays.splice(idx, 1);
+        state.xp = Math.max(0, state.xp - 15);
+        showToast('Checklist hari dibatalkan (-15 XP)', 'fa-rotate-left');
+      }
+      saveState();
+      renderJadwal();
+    }
+
+    function renderJadwal() {
+      document.getElementById('jadwal-counter').textContent = `${state.doneDays.length} / 30`;
+      document.getElementById('jadwal-container').innerHTML = schedule30Days.map(w => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base sm:text-lg font-extrabold text-indigo-800 pb-2 border-b border-slate-100">${w.week}</h3>
+          <div class="space-y-2">
+            ${w.days.map(d => {
+              const isDone = state.doneDays.includes(d.id);
+              return `
+                <div onclick="toggleDayDone('${d.id}')" class="p-3.5 rounded-2xl border transition cursor-pointer flex items-start gap-3 ${isDone ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/70 hover:bg-sky-50/50 border-slate-200'}">
+                  <input type="checkbox" ${isDone ? 'checked' : ''} onclick="event.stopPropagation(); toggleDayDone('${d.id}')" class="w-4 h-4 mt-1 accent-emerald-600 cursor-pointer shrink-0" />
+                  <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold font-mono shrink-0 ${isDone ? 'bg-emerald-600 text-white' : 'bg-sky-100 text-sky-800'}">${d.day}</span>
+                  <span class="text-xs sm:text-sm ${isDone ? 'text-emerald-950 font-semibold' : 'text-slate-700'} leading-relaxed">${d.text}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. TAB 6: ERROR LOG OTOMATIS
+    // =========================================================================
+    function retryFromErrorLog(qId) {
+      delete state.answers[qId];
+      saveState();
+      switchTab('latsol');
+      filterQuiz('ALL');
+      setTimeout(() => {
+        const el = document.getElementById(`qcard-${qId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('ring-4', 'ring-amber-400');
+          setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 2000);
+        }
+      }, 150);
+    }
+
+    function markErrorUnderstood(qId) {
+      state.errorIds = state.errorIds.filter(id => id !== qId);
+      saveState();
+      renderErrorLog();
+      showToast('Soal dihapus dari Error Log!', 'fa-circle-check');
+    }
+
+    function renderErrorLog() {
+      const container = document.getElementById('errorlog-container');
+      const letters = ['A', 'B', 'C', 'D'];
+
+      if (state.errorIds.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 border border-slate-200 text-center shadow-sm">
+            <div class="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">
+              <i class="fa-solid fa-shield-check"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Error Log Masih Bersih!</h3>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-1">
+              Belum ada soal yang salah dijawab. Kerjakan latihan di <strong>Tab 3 (Latsol + Audio)</strong>—jika ada jawaban keliru, soal dan pembahasannya akan otomatis tercatat di sini.
+            </p>
+            <button onclick="switchTab('latsol')" class="mt-4 px-5 py-2.5 rounded-xl bg-[#0284c7] hover:bg-sky-700 text-white font-extrabold text-xs shadow-sm transition">
+              Mulai Latihan Soal Sekarang
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.errorIds.map(qId => {
+        const q = quizBank.find(item => item.id === qId);
+        if (!q) return '';
+        const wrongIdx = state.answers[qId];
+        const wrongText = wrongIdx !== undefined ? `${letters[wrongIdx]}. ${q.opts[wrongIdx]}` : 'Belum dipilih ulang';
+        const rightText = `${letters[q.ans]}. ${q.opts[q.ans]}`;
+
+        return `
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-rose-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700">${q.label}</span>
+                <span class="text-xs font-bold text-indigo-600">${q.skill}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="retryFromErrorLog('${q.id}')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate-right"></i> Latih Ulang
+                </button>
+                <button onclick="markErrorUnderstood('${q.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-check"></i> Tandai Paham
+                </button>
+              </div>
+            </div>
+
+            ${q.sentenceHtml ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">${q.sentenceHtml}</div>` : ''}
+            <p class="text-sm font-bold text-slate-900">${q.prompt}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+                <strong class="block text-rose-700 mb-0.5"><i class="fa-solid fa-xmark mr-1"></i>Pilihan Salahmu:</strong>
+                ${wrongText}
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <strong class="block text-emerald-700 mb-0.5"><i class="fa-solid fa-check mr-1"></i>Kunci Jawaban Benar:</strong>
+                ${rightText}
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/75 border border-amber-200 text-xs text-slate-800 leading-relaxed">
+              <strong class="text-amber-950">Pembahasan &amp; Rumus:</strong> ${q.exp}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 7: KALKULATOR KONVERSI SKOR TOEFL ITP (310 - 677)
+    // =========================================================================
+    const s1Table = [31,31,31,31,31,31,31,32,32,33,34,35,36,37,38,39,40,41,41,42,43,44,45,45,46,47,48,48,49,50,51,51,52,53,54,54,55,56,57,57,58,59,60,61,62,63,64,65,66,67,68];
+    const s2Table = [31,31,31,31,32,33,34,35,36,37,38,39,40,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,65,66,67,68];
+    const s3Table = [31,31,31,31,31,31,31,32,32,33,34,35,35,36,37,38,39,40,40,41,42,43,43,44,45,46,46,47,48,49,50,50,51,52,53,54,54,55,56,57,58,59,60,61,62,63,64,65,66,66,67];
+
+    function updateCalculator() {
+      const r1 = parseInt(document.getElementById('in-s1').value, 10);
+      const r2 = parseInt(document.getElementById('in-s2').value, 10);
+      const r3 = parseInt(document.getElementById('in-s3').value, 10);
+
+      const c1 = s1Table[r1] || 31;
+      const c2 = s2Table[r2] || 31;
+      const c3 = s3Table[r3] || 31;
+      const total = Math.round(((c1 + c2 + c3) * 10) / 3);
+
+      document.getElementById('raw-s1').textContent = `${r1} Benar`;
+      document.getElementById('conv-s1').textContent = `Skor: ${c1}`;
+      document.getElementById('raw-s2').textContent = `${r2} Benar`;
+      document.getElementById('conv-s2').textContent = `Skor: ${c2}`;
+      document.getElementById('raw-s3').textContent = `${r3} Benar`;
+      document.getElementById('conv-s3').textContent = `Skor: ${c3}`;
+      document.getElementById('calc-total').textContent = total;
+
+      let cefr = 'A2 – Elementary';
+      let tip = 'Fokus kuasai Modul 1–4 pada Tab Materi & Rumus terlebih dahulu agar skormu cepat melewati angka 450+.';
+      if (total >= 627) {
+        cefr = 'C1 – Proficient User';
+        tip = 'Skor luar biasa! Kamu memenuhi syarat tertinggi program pascasarjana, riset, dan instansi bergengsi.';
+      } else if (total >= 543) {
+        cefr = 'B2 – Upper Intermediate';
+        tip = 'Skor kompetitif (550+)! Pertahankan akurasi Structure dan kecepatan Reading untuk menembus 600+.';
+      } else if (total >= 460) {
+        cefr = 'B1 – Intermediate';
+        tip = 'Sudah melampaui syarat dasar S1 & CPNS! Tingkatkan 6–8 jawaban benar di Structure untuk menembus 550+.';
+      }
+      document.getElementById('calc-cefr').textContent = cefr;
+      document.getElementById('calc-tip').textContent = tip;
+
+      const benchmarks = [
+        { name: 'Syarat Kelulusan / Yudisium S1', min: 450 },
+        { name: 'Seleksi CPNS & Rekrutmen BUMN', min: 500 },
+        { name: 'Beasiswa LPDP Dalam Negeri', min: 500 },
+        { name: 'Beasiswa Pascasarjana S2 / S3', min: 550 },
+        { name: 'Target Elite / Asisten Peneliti', min: 600 }
+      ];
+
+      document.getElementById('calc-benchmarks').innerHTML = benchmarks.map(b => {
+        const passed = total >= b.min;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border text-xs ${passed ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            <span class="font-bold">${b.name} <span class="font-mono text-[11px]">(Min ${b.min})</span></span>
+            <span class="px-2.5 py-0.5 rounded-full font-extrabold text-[11px] ${passed ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+              ${passed ? 'LULUS ✓' : `Kurang ${b.min - total}`}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. TOP BAR RANK, NAVIGATION & RESET MODAL
+    // =========================================================================
+    function getRank(xp) {
+      if (xp >= 700) return 'Grandmaster 600+';
+      if (xp >= 300) return 'Pejuang 550';
+      return 'Pemburu 450';
+    }
+
+    function updateHeader() {
+      document.getElementById('ui-xp').textContent = `${state.xp} XP`;
+      document.getElementById('ui-rank').textContent = getRank(state.xp);
+
+      const totalTasks = materiModules.length + 30; // 8 materi + 30 hari
+      const doneTasks = state.doneMateri.length + state.doneDays.length;
+      const pct = Math.round((doneTasks / totalTasks) * 100);
+      document.getElementById('ui-prog-label').textContent = `${pct}% (${doneTasks}/${totalTasks} Tugas)`;
+      document.getElementById('ui-prog-bar').style.width = `${pct}%`;
+
+      let correctQuiz = 0;
+      quizBank.forEach(q => {
+        if (state.answers[q.id] === q.ans) correctQuiz++;
+      });
+      document.getElementById('ui-quiz-count').textContent = `${correctQuiz}/${quizBank.length}`;
+
+      const errLen = state.errorIds.length;
+      document.getElementById('badge-error').textContent = errLen;
+      const errBox = document.getElementById('err-total-box');
+      if (errBox) errBox.textContent = `${errLen} Soal`;
+
+      const muteIcon = document.getElementById('icon-mute');
+      const muteLabel = document.getElementById('label-mute');
+      if (muteIcon && muteLabel) {
+        if (state.muted) {
+          muteIcon.className = 'fa-solid fa-volume-xmark text-rose-300 text-sm';
+          muteLabel.textContent = 'Sound OFF';
+        } else {
+          muteIcon.className = 'fa-solid fa-volume-high text-sm';
+          muteLabel.textContent = 'Sound ON';
+        }
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.className = 'nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100';
+      });
+      document.getElementById(`tab-${tabId}`).className = 'nav-tab flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap bg-[#0284c7] text-white shadow-sm';
+
+      if (tabId === 'errorlog') renderErrorLog();
+      if (tabId === 'kalkulator') updateCalculator();
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      store.clear(STORAGE_KEY);
+      state = { ...defaultState, doneMateri: [], doneDays: [], answers: {}, errorIds: [] };
+      openExplanations.clear();
+      openTranscripts.clear();
+      saveState();
+      renderMateri();
+      renderQuiz();
+      renderJadwal();
+      renderErrorLog();
+      closeResetModal();
+      showToast('Seluruh progres belajar berhasil direset!', 'fa-rotate-left');
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeader();
+      renderMateri();
+      renderFlashcard();
+      renderTips();
+      renderQuiz();
+      renderGudang();
+      renderJadwal();
+      renderErrorLog();
+      updateCalculator();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
